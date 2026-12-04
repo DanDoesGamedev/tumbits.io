@@ -86,7 +86,8 @@ button[aria-pressed=true]{background:var(--coral);color:var(--edge)}
 .help td:first-child{font-family:var(--pix);font-size:13px;color:var(--coral);white-space:nowrap;width:1%}
 .help p{margin:0 0 12px;max-width:68ch}
 kbd{font:400 13px var(--pix);background:var(--panel2);border:2px solid var(--edge);padding:0 5px}
-@media(max-width:760px){.ov{position:fixed;z-index:10}}
+.ovquit{display:none;margin:0 0 12px}
+@media(max-width:760px){.ov{position:fixed;z-index:10}.ovquit{display:block}}
 @media(max-width:600px){.skills{grid-template-columns:repeat(4,minmax(0,1fr))}.stat.hov{margin-left:0;flex-basis:100%}.ctrls>*{flex:1 1 auto}}
 </style>
 </head>
@@ -109,6 +110,7 @@ kbd{font:400 13px var(--pix);background:var(--panel2);border:2px solid var(--edg
 
     <div class="ov" id="ovMenu" hidden>
       <div class="card wide">
+        <p class="ovquit"><button type="button" onclick="location.href='/'">Quit to hub</button></p>
         <h2>Pick a burrow</h2>
         <div class="grid" id="lvlGrid"></div>
         <p class="small">Clear a level to open the next. Progress is kept in this browser.</p>
