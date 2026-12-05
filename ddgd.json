@@ -3,6 +3,7 @@
   "tag": "Walker puzzle · browser",
   "detail": "Give each burrower a job and steer the crowd home.",
   "status": "live",
+  "version": "1.0",
   "order": 20,
   "shots": {
     "steps": [
