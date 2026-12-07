@@ -1,13 +1,34 @@
 # Tumbits
 
-Walker puzzle: give each burrower a job and steer the crowd home.
+> Give each burrower a job and steer the crowd home.
 
-- **Play:** https://dandoesgamedev.github.io/tumbits.io/
-- **Hub:** https://dandoesgamedev.github.io/
-- Moved from `dandoesgamedev.github.io/tumbits/` (old URL redirects here).
+**[▶ Play in your browser](https://dandoesgamedev.github.io/tumbits.io/)** · [Hub](https://dandoesgamedev.github.io/) · [Roadmap & issues](https://github.com/DanDoesGamedev/tumbits.io/issues)
 
-Built from the [DDGD.io template](https://github.com/DanDoesGamedev/DDGD.io): `ddgd.json` is the hub card, `.github/workflows/deploy.yml` checks and deploys on push to `main`.
+![Tumbits gameplay](docs/screenshot.jpg)
 
-## Gameplay screenshots
+## How it works
 
-The hub captures carousel frames using the `shots` block in `ddgd.json`. Format: see the DDGD.io template README.
+- A walker puzzle: assign roles to a crowd of burrowers.
+- Guide as many as you can to the exit.
+
+## At a glance
+
+| | |
+|---|---|
+| **Status** | Live |
+| **Players** | Solo |
+| **Stack** | Vanilla JS + canvas, single `index.html` |
+
+## Development
+
+| Need | Where |
+|---|---|
+| Design | `specs/design.md` |
+| Decisions (append-only) | `specs/decisions.md` |
+| Project rules for agents | `CLAUDE.md` |
+| Hub card | `ddgd.json` (synced hourly by the hub) |
+
+Static site with no build step, deployed to GitHub Pages on push to `main`.
+
+---
+Part of [DanDoesGamedev](https://dandoesgamedev.github.io/) · Built from the [DDGD.io template](https://github.com/DanDoesGamedev/DDGD.io).
