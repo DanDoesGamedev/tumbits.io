@@ -2,13 +2,9 @@
 
 > **One line:** Give each burrower a job and steer the crowd home.
 
-> **Stub:** added when the DDGD.io template was applied (Dec 2026). The game predates this doc; fill sections from the code and README as you touch them.
-
 | Status | Size | Players | Stack | Based on |
 |---|---|---|---|---|
-| live | shipped | solo | Vanilla JS + canvas, single `index.html` | |
-
-**Kill if:** the test that tells you to stop, in one sentence.
+| live | shipped, v1.1 | solo | Vanilla JS modules + canvas, no build step | Walker puzzles (Lemmings) |
 
 ---
 
@@ -16,71 +12,88 @@
 
 ```mermaid
 flowchart LR
-  A[Start] --> B[Player acts] --> C[Game reacts] --> D{Win or lose?}
-  D -- no --> B
-  D -- yes --> E[Score / restart]
+  A[Read the level] --> B[Pick a job] --> C[Tap a Tumbit] --> D[Crowd reacts] --> E{Enough home?}
+  E -- not yet --> B
+  E -- yes --> F[Next level]
+  E -- time up or all lost --> A
 ```
 
-- **Hook:** the one rule that makes this different
-- **Fail state:** how you lose
-- **Win state:** how you win
+- **Hook:** you never steer anyone. You change what one Tumbit does, and the crowd follows.
+- **Fail state:** the crowd is gone or time is up with fewer home than needed.
+- **Win state:** at least `need` of `count` Tumbits reach the burrow.
 
 ## 2. Rules
 
-### Turn / frame
-- Bullet per rule. Short.
+### Each tick (20 a second)
+- The hatch releases a Tumbit every few ticks, faster at a higher rate.
+- Tumbits walk 1px, step up 4px or down 3px, and turn round at anything taller.
+- A fall over 52px flattens them, unless they have Float.
+- Water and lava are deadly.
+
+### Jobs
+
+| Job | Kind | What it does |
+|---|---|---|
+| Climb, Float | keeps for the level | scale walls; survive long drops |
+| Pop | five-second fuse | blasts a 12px hole, loses the Tumbit |
+| Block | stays put | turns the others back |
+| Build | 12 steps | stair, 24px along and 12px up |
+| Bash, Mine, Dig | until through | tunnel ahead, at a slant, straight down |
 
 ### Edge cases
-- What happens when two rules collide
+- Steel survives everything. Bashers turn round at it; miners and diggers stop.
+- A basher with no dirt within 14px stops and the job is spent.
+- Blockers left at the end do not count as home, and do not keep the level running.
 
 ## 3. Content as data
 
-Everything the player meets is a row in `data/*.json`. Logic reads rows; it never hard-codes them.
+| File | One row is |
+|---|---|
+| `data/levels.json` | a level: crowd, target, hatch, burrow, jobs, shapes, hazards |
+| `data/chapters.json` | a chapter heading |
+| `data/coach.json` | the tutorial steps for a level |
+| `data/solutions.json` | a winning plan for a level, played by the simulator and tests |
+| `data/skills.json` | a job |
+| `data/themes.json`, `data/sprites.json` | colours; sprite pixels |
+| `data/music.json` | the music loop |
+| `data/tunables.json` | every feel constant |
 
-| File | One row is | Key fields |
-|---|---|---|
-| `data/things.json` | one thing | `id`, `name`, ... |
+Shapes are painted in order, so a later `cut` makes a hole in earlier dirt.
 
-```json
-{ "id": "example", "name": "Example" }
-```
+| Code | Job |
+|---|---|
+| `js/terrain.js` | destructible mask, standalone (Mooks can copy it) |
+| `js/sim.js` | the rules, no DOM |
+| `js/game.js`, `js/render.js`, `js/audio.js` | page, drawing, sound |
+| `js/coach.js` | tutorial steps |
+| `js/editor.js`, `js/share.js`, `js/levels.js` | editor, links and saving, level checks |
+| `scripts/bot.mjs`, `scripts/sim.mjs` | the player bot and the difficulty report |
 
-### Tunables (`data/tunables.json`)
+## 4. Difficulty
 
-| Key | Meaning | Start value |
-|---|---|---|
-| `example_speed` | how fast things move | 1.0 |
+`npm run sim` scores each level 0-100 by playing its solution with timing slips. Levels are sorted by score within each chapter, and the tests keep it that way.
 
-## 4. Screens
+**Limit:** the score is about execution. How hard a level is to work out needs people.
+
+## 5. Screens
 
 ```mermaid
 flowchart LR
-  T[Title] --> P[Play] --> R[Result] --> T
+  T[Level list] --> C[Level card] --> P[Play] --> R[Result] --> C
+  T --> S[Settings]
+  T --> E[Editor] --> C
 ```
-
-## 5. MVP (first build)
-
-- [ ] Smallest playable thing
-- [ ] ...
 
 ## 6. Roadmap
 
-One issue = one thing. Order is a suggestion.
+| Issue | Status |
+|---|---|
+| #2 Two teams on one level | Needs Dan's review (labelled `human review`) |
 
-| # | Issue | Status |
-|---|---|---|
-| | MVP | Active |
+## 7. Open questions
 
-## 7. Inspiration
-
-From the source notes (brain `projects/gamedev/`). Short quotes only.
-
-- **Note:** `note.md` — what it adds
-- **Prior art:** games that do something similar, and what to take or avoid
-
-## 8. Open questions
-
-- [ ] Question → who/what decides it (playtest, Dan, data)
+- [ ] Is the jump from Burrow school to The deep right for new players? → playtest
+- [ ] #2: how two people share one screen, and who wins → Dan
 
 ---
 
