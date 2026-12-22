@@ -88,7 +88,10 @@ button[aria-pressed=true]{background:var(--coral);color:var(--edge)}
 kbd{font:400 13px var(--pix);background:var(--panel2);border:2px solid var(--edge);padding:0 5px}
 @media(max-width:760px){.ov{position:fixed;z-index:10}}
 @media(max-width:600px){.skills{grid-template-columns:repeat(4,minmax(0,1fr))}.stat.hov{margin-left:0;flex-basis:100%}.ctrls>*{flex:1 1 auto}}
+:root{--ddgd-menu-left:auto;--ddgd-menu-right:10px}
+.top{padding-right:52px}
 </style>
+  <script src="/ddgd-menu.js"></script>
 </head>
 <body>
 <main class="cab">
@@ -100,7 +103,6 @@ kbd{font:400 13px var(--pix);background:var(--panel2);border:2px solid var(--edg
     <div class="topbtns">
       <button id="btnLevels" type="button">Levels</button>
       <button id="btnMute" type="button" aria-pressed="false">Sound on</button>
-      <button id="btnQuit" type="button" onclick="location.href='/'">Quit</button>
     </div>
   </header>
 
@@ -111,6 +113,7 @@ kbd{font:400 13px var(--pix);background:var(--panel2);border:2px solid var(--edg
       <div class="card wide">
         <h2>Pick a burrow</h2>
         <div class="grid" id="lvlGrid"></div>
+        <a class="ddgd-quit" href="/">Quit game</a>
         <p class="small">Clear a level to open the next. Progress is kept in this browser.</p>
       </div>
     </div>
@@ -922,6 +925,11 @@ function frame(now){
 
 /* test hook (harmless in production) */
 window.__tumbits = {G, LEVELS, cell, start(i){ loadLevel(i); G.mode = 'play'; show(null); }, tick(n = 1){ for (let i = 0; i < n && G.mode === 'play'; i++) tick(); }, assign: tryAssign, hold(v){ G.hold = v; }};
+
+window.DDGDMenu?.setup({
+  playing: () => $('ovMenu').hidden,
+  settings: [{ label: () => `Sound: ${prog.muted ? 'off' : 'on'}`, click: toggleMute }],
+});
 
 syncMute();
 loadLevel(Math.min(prog.unlocked, LEVELS.length) - 1);
