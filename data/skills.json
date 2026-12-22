@@ -1,0 +1,10 @@
+[
+  {"id": "climb", "name": "Climb", "kind": "perk", "flag": "climber", "tip": "Scales any wall it meets"},
+  {"id": "float", "name": "Float", "kind": "perk", "flag": "floater", "tip": "Spins a leaf rotor on long drops"},
+  {"id": "bomb", "name": "Pop", "kind": "fuse", "tip": "Bursts after 5 seconds, blasting a hole"},
+  {"id": "block", "name": "Block", "kind": "job", "state": "block", "tip": "Plants its feet and turns others back"},
+  {"id": "build", "name": "Build", "kind": "job", "state": "build", "tip": "Lays a 12-step stair"},
+  {"id": "bash", "name": "Bash", "kind": "job", "state": "bash", "tip": "Tunnels straight ahead"},
+  {"id": "mine", "name": "Mine", "kind": "job", "state": "mine", "tip": "Tunnels down at a slant"},
+  {"id": "dig", "name": "Dig", "kind": "job", "state": "dig", "tip": "Tunnels straight down"}
+]

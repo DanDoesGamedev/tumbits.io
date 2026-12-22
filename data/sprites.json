@@ -1,0 +1,145 @@
+{
+  "palette": {"o": "#ff6b4a", "d": "#c2412b", "h": "#ffb39a", "w": "#fff4e0", "p": "#1d130e", "a": "#ffd23f", "s": "#8a4a30", "f": "#3a2219", "t": "#d6dde5", "b": "#e8b25c", "l": "#8be36a", "r": "#ff2e2e"},
+  "frames": {
+    "walkA": [
+      "...a...",
+      "...s...",
+      "..ooo..",
+      ".ohwwo.",
+      ".oowpo.",
+      ".ooooo.",
+      "..ddd..",
+      "..f.f.."
+    ],
+    "walkB": [
+      "...a...",
+      "...s...",
+      "..ooo..",
+      ".ohwwo.",
+      ".oowpo.",
+      ".ooooo.",
+      "..ddd..",
+      ".f...f."
+    ],
+    "fall": [
+      "...a...",
+      "o..s..o",
+      "o.ooo.o",
+      ".ohwwo.",
+      ".oowpo.",
+      ".ooooo.",
+      "..ddd..",
+      "...f..."
+    ],
+    "climbA": [
+      "...a...",
+      "...s...",
+      "..ooo.f",
+      ".ohwwo.",
+      ".oowpof",
+      ".ooooo.",
+      "..ddd.f",
+      "..f...."
+    ],
+    "climbB": [
+      "...a...",
+      "...s..f",
+      "..ooo..",
+      ".ohwwof",
+      ".oowpo.",
+      ".oooo.f",
+      "..ddd..",
+      "...f..."
+    ],
+    "block": [
+      "...a...",
+      "...s...",
+      "..ooo..",
+      ".owwwo.",
+      "oowpwoo",
+      ".ooooo.",
+      "..ddd..",
+      ".f...f."
+    ],
+    "build": [
+      "...a...",
+      "...s...",
+      "..ooo..",
+      ".ohwwo.",
+      ".oowpob",
+      ".oooobb",
+      "..ddd..",
+      "..f.f.."
+    ],
+    "bashA": [
+      "...a..t",
+      "...s.t.",
+      "..ooot.",
+      ".ohwwo.",
+      ".oowpo.",
+      ".ooooo.",
+      "..ddd..",
+      "..f.f.."
+    ],
+    "bashB": [
+      "...a...",
+      "...s...",
+      "..ooo..",
+      ".ohwwo.",
+      ".oowpot",
+      ".ooooot",
+      "..ddd.t",
+      ".f...f."
+    ],
+    "mineA": [
+      "...a...",
+      "..ts...",
+      "..too..",
+      ".ohwwo.",
+      ".oowpo.",
+      ".ooooo.",
+      "..ddd..",
+      ".f...f."
+    ],
+    "mineB": [
+      "...a...",
+      "...s...",
+      "..ooo..",
+      ".ohwwo.",
+      ".oowpo.",
+      ".oooooo",
+      "..ddd.t",
+      "..f.f.t"
+    ],
+    "digA": [
+      "...a...",
+      "...s...",
+      "..ooo..",
+      ".owwwo.",
+      ".owpwo.",
+      ".ooooo.",
+      "t.ddd.t",
+      ".f...f."
+    ],
+    "digB": [
+      "...a...",
+      "...s...",
+      "..ooo..",
+      ".owwwo.",
+      ".owpwo.",
+      "tooooot",
+      ".tdddt.",
+      ".f...f."
+    ],
+    "splat": [
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      "...a...",
+      "o.ooo.o",
+      "oodwpdo"
+    ]
+  }
+}
