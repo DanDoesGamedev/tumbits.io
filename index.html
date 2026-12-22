@@ -86,8 +86,34 @@ button[aria-pressed=true]{background:var(--coral);color:var(--edge)}
 .help td:first-child{font-family:var(--pix);font-size:13px;color:var(--coral);white-space:nowrap;width:1%}
 .help p{margin:0 0 12px;max-width:68ch}
 kbd{font:400 13px var(--pix);background:var(--panel2);border:2px solid var(--edge);padding:0 5px}
-@media(max-width:760px){.ov{position:fixed;z-index:10}}
+.view{width:100%;height:100%;overflow:hidden}
+#btnZoom{display:none}
+@media(max-width:760px),(max-height:560px){.ov{position:fixed;z-index:10}}
 @media(max-width:600px){.skills{grid-template-columns:repeat(4,minmax(0,1fr))}.stat.hov{margin-left:0;flex-basis:100%}.ctrls>*{flex:1 1 auto}}
+/* phones in play: header and help step aside so the level and every control fit one screen */
+@media(max-width:760px) and (orientation:portrait){
+  .ingame .cab{display:flex;flex-direction:column;padding:10px}
+  .ingame .top,.ingame .help,.ingame .stat.hov,.ingame .stat:first-child{display:none}
+  .ingame .status{order:-1;min-height:44px;align-items:center;gap:2px 14px;padding:0 52px 10px 2px}
+  .ingame .tray{margin-top:14px}
+  .ingame #btnZoom{display:block}
+  .ingame.zoom .screen{aspect-ratio:auto;height:max(200px,min(calc(100vw - 20px),calc(100dvh - 366px)))}
+  .ingame.zoom .view{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-color:#5f3b22 #0b0705}
+  .ingame.zoom #game{width:auto;height:100%;aspect-ratio:2;max-width:none;touch-action:pan-x}
+}
+@media(max-height:560px) and (orientation:landscape){
+  .ingame .cab{display:grid;max-width:none;padding:4px 10px;gap:0 12px;align-content:start;
+    grid-template:"status status" 48px "screen skills" auto "ctrls skills" auto/min(calc((100dvh - 118px)*2),calc(100vw - 230px)) minmax(0,1fr)}
+  .ingame .top,.ingame .help,.ingame .stat.hov{display:none}
+  .ingame .status{grid-area:status;align-items:center;flex-wrap:nowrap;padding:0 56px 0 2px}
+  .ingame .screen{grid-area:screen;align-self:start;border-width:3px;box-shadow:none}
+  .ingame .tray{display:contents}
+  .ingame .skills{grid-area:skills;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);max-height:calc(100dvh - 60px)}
+  .ingame .sk{min-height:44px;padding:4px 2px;align-content:center;gap:0}
+  .ingame .ctrls{grid-area:ctrls;flex-wrap:nowrap}
+  .ingame .ctrls>*{flex:1 1 auto;padding-inline:6px}
+  :root{--ddgd-menu-top:2px;--ddgd-version-bottom:1px}
+}
 :root{--ddgd-menu-left:auto;--ddgd-menu-right:10px}
 .top{padding-right:52px}
 </style>
@@ -107,7 +133,7 @@ kbd{font:400 13px var(--pix);background:var(--panel2);border:2px solid var(--edg
   </header>
 
   <div class="screen">
-    <canvas id="game" width="400" height="200" aria-label="Game area: click a Tumbit to give it the selected skill"></canvas>
+    <div class="view" id="view"><canvas id="game" width="400" height="200" aria-label="Game area: click a Tumbit to give it the selected skill"></canvas></div>
 
     <div class="ov" id="ovMenu" hidden>
       <div class="card wide">
@@ -169,6 +195,7 @@ kbd{font:400 13px var(--pix);background:var(--panel2);border:2px solid var(--edg
       <button id="btnFast" type="button" aria-pressed="false">Fast ×3</button>
       <button id="btnNuke" type="button">Pop all</button>
       <button id="btnRestart" type="button">Retry</button>
+      <button id="btnZoom" type="button" aria-pressed="true">Zoom</button>
     </div>
   </div>
 
@@ -185,7 +212,7 @@ kbd{font:400 13px var(--pix);background:var(--panel2);border:2px solid var(--edg
       <tr><td>Mine</td><td>Tunnels down at a slant.</td></tr>
       <tr><td>Dig</td><td>Tunnels straight down.</td></tr>
     </table>
-    <p>Keys: <kbd>1</kbd>–<kbd>8</kbd> pick a skill, <kbd>Space</kbd> pause, <kbd>F</kbd> fast, <kbd>−</kbd> <kbd>+</kbd> release rate, <kbd>N</kbd> twice to pop everyone, <kbd>R</kbd> retry, <kbd>M</kbd> sound, <kbd>Esc</kbd> levels.</p>
+    <p>Keys: <kbd>1</kbd>–<kbd>8</kbd> pick a skill, <kbd>Space</kbd> pause, <kbd>F</kbd> fast, <kbd>−</kbd> <kbd>+</kbd> release rate, <kbd>N</kbd> twice to pop everyone, <kbd>R</kbd> retry, <kbd>M</kbd> sound, <kbd>Esc</kbd> menu. On a phone held upright, drag the level sideways to look around, or turn Zoom off to see all of it.</p>
   </details>
 </main>
 
@@ -205,7 +232,7 @@ const TUN = {
   mineEvery: 3, mineR: 5,
   digEvery: 3, digHalf: 4,
   fuseSec: 5, bombR: 12, nukeStagger: 2,
-  blockR: 5, exitR: 3, pickR: 9,
+  blockR: 5, exitR: 3, pickR: 9, touchPickPx: 22,
   doorTicks: 24, exitTicks: 12, dieTicks: 16, endDelay: 30,
   releaseBase: 53, releaseScale: 0.5, releaseMin: 3, rateMax: 99,
   shake: 3, particles: 28, nukeConfirmMs: 2000
@@ -394,7 +421,7 @@ const JOBABLE = new Set(['walk','build','bash','mine','dig']);
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const SAVE_KEY = 'tumbits.v1';
-let prog = {unlocked:1, best:{}, muted:false};
+let prog = {unlocked:1, best:{}, muted:false, zoom:true};
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && s.unlocked) prog = Object.assign(prog, s); } catch (e) {}
 function saveProg(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(prog)); } catch (e) {} }
 
@@ -617,8 +644,8 @@ function tryAssign(w, id){
   else setState(w, s.state);
   G.skills[id]--; updateTray(); SFX.assign(); return true;
 }
-function pick(px, py, s){
-  let best = null, bd = Infinity, any = null, ad = Infinity; const R2 = TUN.pickR * TUN.pickR;
+function pick(px, py, s, r = TUN.pickR){
+  let best = null, bd = Infinity, any = null, ad = Infinity; const R2 = r * r;
   for (const w of G.walkers){
     if (!w.alive || DYING.has(w.state)) continue;
     const dx = w.x - px, dy = w.y - 4 - py, d = dx*dx + dy*dy;
@@ -827,7 +854,7 @@ function openMenu(){
     if (best >= L.need) b.classList.add('done');
     b.append(n, t, s); b.addEventListener('click', () => openCard(i)); grid.append(b);
   });
-  show('ovMenu');
+  show('ovMenu'); syncLayout();
   const first = grid.querySelector('button:not(:disabled)'); if (first) first.focus({preventScroll:true});
 }
 function openCard(i){
@@ -841,9 +868,22 @@ function openCard(i){
   $('cTime').textContent = fmtTime(L.time);
   const list = SKILLS.filter(s => L.skills[s.id]).map(s => `${s.name} ×${L.skills[s.id]}`);
   $('cSkills').textContent = list.length ? list.join(', ') : 'none';
-  show('ovCard'); $('cStart').focus({preventScroll:true});
+  show('ovCard'); syncLayout(true); $('cStart').focus({preventScroll:true});
 }
-function startPlay(){ G.mode = 'play'; show(null); ac(); }
+function startPlay(){ G.mode = 'play'; show(null); ac(); syncLayout(true); }
+/* phone layout: .ingame hides the page furniture; .zoom doubles the level and lets it pan sideways */
+function syncLayout(centre){
+  const c = document.body.classList;
+  c.toggle('ingame', G.mode !== 'menu'); c.toggle('zoom', prog.zoom);
+  $('btnZoom').setAttribute('aria-pressed', String(prog.zoom));
+  if (centre && G.L) centreOn(G.L.entrance.x);
+}
+function centreOn(x){ const v = $('view'); v.scrollLeft = x / W * cv.clientWidth - v.clientWidth / 2; }
+function toggleZoom(){
+  const v = $('view'), mid = (v.scrollLeft + v.clientWidth / 2) / cv.clientWidth * W;
+  prog.zoom = !prog.zoom; saveProg(); syncLayout(); centreOn(mid);
+}
+$('btnZoom').addEventListener('click', toggleZoom);
 function finish(){
   if (G.mode !== 'play') return;
   G.mode = 'result'; G.hover = null;
@@ -862,13 +902,24 @@ function finish(){
 /* pointer: hover + assign */
 let ptr = null;
 function toLogical(e){ const r = cv.getBoundingClientRect(); return {x:Math.floor((e.clientX - r.left) / r.width * W), y:Math.floor((e.clientY - r.top) / r.height * H)}; }
-cv.addEventListener('pointermove', e => { ptr = toLogical(e); });
+cv.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') ptr = toLogical(e); });
 cv.addEventListener('pointerleave', () => { ptr = null; });
+/* fingers are wider than Tumbits: on touch the catch radius is never under touchPickPx on screen */
+const touchR = () => Math.max(TUN.pickR, TUN.touchPickPx * W / cv.getBoundingClientRect().width);
+let touched = null;
 cv.addEventListener('pointerdown', e => {
   if (G.mode !== 'play') return;
-  ptr = toLogical(e);
-  const w = pick(ptr.x, ptr.y, SKILL_BY[G.sel]);
+  const p = toLogical(e), s = SKILL_BY[G.sel];
+  if (e.pointerType === 'touch'){ touched = pick(p.x, p.y, s, touchR()); return; }  // may be a pan: wait for the click
+  ptr = p;
+  const w = pick(p.x, p.y, s);
   if (w) tryAssign(w, G.sel);
+});
+cv.addEventListener('click', e => {
+  if (e.pointerType !== 'touch' || G.mode !== 'play') return;
+  const p = toLogical(e), s = SKILL_BY[G.sel];
+  const w = touched && canAssign(touched, s) ? touched : pick(p.x, p.y, s, touchR());
+  touched = null; if (w) tryAssign(w, G.sel);
 });
 
 addEventListener('keydown', e => {
@@ -876,7 +927,6 @@ addEventListener('keydown', e => {
   const k = e.key;
   if (k === 'm' || k === 'M') return toggleMute();
   if (G.mode === 'card' && k === 'Enter') return startPlay();
-  if (k === 'Escape'){ if (G.mode !== 'menu') openMenu(); return; }
   if (G.mode !== 'play') return;
   if (k >= '1' && k <= '8') select(SKILLS[+k - 1].id);
   else if (k === ' ' || k === 'p' || k === 'P'){ e.preventDefault(); togglePause(); }
@@ -928,6 +978,7 @@ window.__tumbits = {G, LEVELS, cell, start(i){ loadLevel(i); G.mode = 'play'; sh
 
 window.DDGDMenu?.setup({
   playing: () => $('ovMenu').hidden,
+  toTitle: openMenu,
   settings: [{ label: () => `Sound: ${prog.muted ? 'off' : 'on'}`, click: toggleMute }],
 });
 
