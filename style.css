@@ -33,6 +33,9 @@ button[aria-pressed=true]{background:var(--coral);color:var(--edge)}
 .facts b{color:var(--ink);font-weight:400}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin-bottom:12px}
+.chap{display:flex;justify-content:space-between;font:400 17px/1.2 var(--pix);color:var(--ink);margin:14px 0 2px;padding-top:10px;border-top:3px solid var(--edge)}
+.chap span{color:var(--lemon)}
+.chap+.small{margin-bottom:8px}
 .lv{display:grid;justify-items:start;text-align:left;gap:3px;padding:8px 10px}
 .lv .n{font-size:22px;color:var(--coral)}
 .lv .t{font-size:13px}

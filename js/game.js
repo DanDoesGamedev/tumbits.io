@@ -1,10 +1,11 @@
 // Browser shell: loads the data, runs the sim at a fixed step, handles input, menus and saving.
 import { createSim, DYING } from './sim.js';
 import { createRenderer } from './render.js';
+import { readProgress, openLevels } from './progress.js';
 import { SFX, ac, setMuteCheck } from './audio.js';
 
 const load = f => fetch(`data/${f}.json`).then(r => { if (!r.ok) throw new Error(`data/${f}.json: ${r.status}`); return r.json(); });
-const [TUN, themes, sprites, SKILLS, LEVELS] = await Promise.all(['tunables', 'themes', 'sprites', 'skills', 'levels'].map(load));
+const [TUN, themes, sprites, SKILLS, LEVELS, CHAPTERS] = await Promise.all(['tunables', 'themes', 'sprites', 'skills', 'levels', 'chapters'].map(load));
 const W = TUN.W, H = TUN.H, REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ================= STATE: S = the sim (rules), V = the view (menus, effects) ================= */
@@ -14,12 +15,13 @@ const S = createSim({tun: TUN, skills: SKILLS}, {on: simEvent, onTerrain: R.onTe
 R.attach(S);
 const V = {li:0, sel:'climb', mode:'menu', paused:false, fast:false, hold:false, hover:null, parts:[], shake:0, nukeArmUntil:0};
 
-const SAVE_KEY = 'tumbits.v1';
-let prog = {unlocked:1, best:{}, muted:false, zoom:true};
-try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && s.unlocked) prog = Object.assign(prog, s); } catch (e) {}
-function saveProg(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(prog)); } catch (e) {} }
-
-setMuteCheck(() => prog.muted);
+const SAVE_KEY = 'tumbits.v2', OLD_KEY = 'tumbits.v1';
+const readSave = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const saved = readSave(SAVE_KEY), old = readSave(OLD_KEY);
+const prog = {...readProgress(saved, old, LEVELS), opts: {muted:false, zoom:true, ...(saved?.opts || (old && {muted: !!old.muted, zoom: old.zoom !== false}))}};
+const opts = prog.opts;
+function saveProg(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(prog)); } catch {} }
+setMuteCheck(() => opts.muted);
 
 /* ================= EFFECTS: what each sim event looks and sounds like ================= */
 function burst(x, y, n, cols, spd, grav){
@@ -114,8 +116,8 @@ function pressNuke(){
   if (now < V.nukeArmUntil){ V.nukeArmUntil = 0; S.nuke(); }
   else { V.nukeArmUntil = now + TUN.nukeConfirmMs; SFX.warn(); }
 }
-function toggleMute(){ prog.muted = !prog.muted; saveProg(); syncMute(); if (!prog.muted) SFX.select(); }
-function syncMute(){ btnMute.textContent = prog.muted ? 'Sound off' : 'Sound on'; btnMute.setAttribute('aria-pressed', String(prog.muted)); }
+function toggleMute(){ opts.muted = !opts.muted; saveProg(); syncMute(); if (!opts.muted) SFX.select(); }
+function syncMute(){ btnMute.textContent = opts.muted ? 'Sound off' : 'Sound on'; btnMute.setAttribute('aria-pressed', String(opts.muted)); }
 function restart(){ loadLevel(V.li); startPlay(); }
 
 btnPause.addEventListener('click', togglePause);
@@ -131,23 +133,29 @@ $('rMenu').addEventListener('click', openMenu);
 $('rNext').addEventListener('click', () => openCard(V.li + 1));
 
 function fmtTime(sec){ return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 function openMenu(){
   V.mode = 'menu'; V.hover = null;
-  const grid = $('lvlGrid'); grid.textContent = '';
-  LEVELS.forEach((L, i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'lv';
-    const locked = i >= prog.unlocked, best = prog.best[i];
-    b.disabled = locked;
-    const n = document.createElement('span'); n.className = 'n'; n.textContent = String(i + 1);
-    const t = document.createElement('span'); t.className = 't'; t.textContent = locked ? 'Locked' : L.name;
-    const s = document.createElement('span'); s.className = 'b';
-    s.textContent = best != null ? `Best ${best}/${L.count}${best >= L.need ? ' ✓' : ''}` : `Save ${L.need} of ${L.count}`;
-    if (best >= L.need) b.classList.add('done');
-    b.append(n, t, s); b.addEventListener('click', () => openCard(i)); grid.append(b);
-  });
+  const list = $('lvlList'); list.textContent = '';
+  const open = openLevels(LEVELS, prog, TUN.openAhead);
+  for (const ch of CHAPTERS){
+    const levels = LEVELS.filter(L => L.chapter === ch.id), grid = el('div', 'grid');
+    const head = el('h3', 'chap', ch.name); head.append(el('span', '', `${levels.filter(L => prog.done[L.id]).length}/${levels.length}`));
+    for (const L of levels){
+      const i = LEVELS.indexOf(L), best = prog.best[L.id], locked = !open.has(L.id);
+      const b = el('button', 'lv'); b.type = 'button'; b.disabled = locked;
+      b.classList.toggle('done', !!prog.done[L.id]);
+      b.append(el('span', 'n', i + 1), el('span', 't', locked ? 'Locked' : L.name),
+        el('span', 'b', best != null ? `Best ${best}/${L.count}${prog.done[L.id] ? ' ✓' : ''}` : `Save ${L.need} of ${L.count}`));
+      b.addEventListener('click', () => openCard(i)); grid.append(b);
+    }
+    list.append(head, el('p', 'small', ch.note), grid);
+  }
   show('ovMenu'); syncLayout();
-  const first = grid.querySelector('button:not(:disabled)'); if (first) first.focus({preventScroll:true});
+  const next = nextLevel(), first = list.querySelectorAll('.lv')[next]; if (first) first.focus({preventScroll:true});
 }
+/* first level not cleared yet, or the last one */
+function nextLevel(){ const i = LEVELS.findIndex(L => !prog.done[L.id]); return i < 0 ? LEVELS.length - 1 : i; }
 function openCard(i){
   if (i >= LEVELS.length) return openMenu();
   loadLevel(i); V.mode = 'card';
@@ -165,26 +173,26 @@ function startPlay(){ V.mode = 'play'; show(null); ac(); syncLayout(true); }
 /* phone layout: .ingame hides the page furniture; .zoom doubles the level and lets it pan sideways */
 function syncLayout(centre){
   const c = document.body.classList;
-  c.toggle('ingame', V.mode !== 'menu'); c.toggle('zoom', prog.zoom);
-  $('btnZoom').setAttribute('aria-pressed', String(prog.zoom));
+  c.toggle('ingame', V.mode !== 'menu'); c.toggle('zoom', opts.zoom);
+  $('btnZoom').setAttribute('aria-pressed', String(opts.zoom));
   if (centre && S.L) centreOn(S.L.entrance.x);
 }
 function centreOn(x){ const v = $('view'); v.scrollLeft = x / W * cv.clientWidth - v.clientWidth / 2; }
 function toggleZoom(){
   const v = $('view'), mid = (v.scrollLeft + v.clientWidth / 2) / cv.clientWidth * W;
-  prog.zoom = !prog.zoom; saveProg(); syncLayout(); centreOn(mid);
+  opts.zoom = !opts.zoom; saveProg(); syncLayout(); centreOn(mid);
 }
 $('btnZoom').addEventListener('click', toggleZoom);
 function finish(){
   if (V.mode !== 'play') return;
   V.mode = 'result'; V.hover = null;
   const L = S.L, win = S.saved >= L.need, last = V.li === LEVELS.length - 1;
-  prog.best[V.li] = Math.max(prog.best[V.li] || 0, S.saved);
-  if (win) prog.unlocked = Math.max(prog.unlocked, Math.min(LEVELS.length, V.li + 2));
+  prog.best[L.id] = Math.max(prog.best[L.id] || 0, S.saved);
+  if (win) prog.done[L.id] = true;
   saveProg();
   win ? SFX.win() : SFX.lose();
   $('rNum').textContent = `Level ${V.li + 1}: ${L.name}`;
-  $('rTitle').textContent = win ? (last ? 'Every burrow cleared' : 'Home safe') : 'Not enough made it';
+  $('rTitle').textContent = win ? (LEVELS.every(l => prog.done[l.id]) ? 'Every burrow cleared' : 'Home safe') : 'Not enough made it';
   $('rBody').textContent = `${S.saved} of ${L.count} reached the burrow. You needed ${L.need}.` + (win ? '' : ' Try a different order of jobs.');
   const next = $('rNext'); next.hidden = !win || last;
   show('ovResult'); (win && !last ? next : $('rRetry')).focus({preventScroll:true});
@@ -270,10 +278,10 @@ window.__tumbits = {S, V, LEVELS, start(i){ loadLevel(i); V.mode = 'play'; show(
 window.DDGDMenu?.setup({
   playing: () => $('ovMenu').hidden,
   toTitle: openMenu,
-  settings: [{ label: () => `Sound: ${prog.muted ? 'off' : 'on'}`, click: toggleMute }],
+  settings: [{ label: () => `Sound: ${opts.muted ? 'off' : 'on'}`, click: toggleMute }],
 });
 
 syncMute();
-loadLevel(Math.min(prog.unlocked, LEVELS.length) - 1);
+loadLevel(nextLevel());
 openMenu();
 requestAnimationFrame(frame);

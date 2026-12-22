@@ -18,7 +18,7 @@
   "brickWarn": 3,
   "bashEvery": 2,
   "bashW": 4,
-  "bashReach": 10,
+  "bashReach": 14,
   "mineEvery": 3,
   "mineR": 5,
   "digEvery": 3,
@@ -40,5 +40,6 @@
   "rateMax": 99,
   "shake": 3,
   "particles": 28,
-  "nukeConfirmMs": 2000
+  "nukeConfirmMs": 2000,
+  "openAhead": 3
 }
