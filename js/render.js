@@ -128,6 +128,15 @@ function drawWalker(w){
   if ((w.fuse > 0 || warn) && (a >> 1) & 1){ ctx.fillStyle = PAL.r; ctx.fillRect(w.x, w.y - 7 + oy, 1, 1); }
   if (w.fuse > 0){ ctx.fillStyle = PAL.a; drawDigit(Math.min(9, Math.ceil(w.fuse / TUN.tickHz)), w.x - 1, w.y - 14); }
 }
+/* coach pointer: bobs above its target */
+function drawArrow({x, y}, t){
+  const top = Math.round(y - 9 + Math.sin(t / 4) * 2);
+  for (const [c, g] of [['#0b0705', 1], [PAL.a, 0]]){
+    ctx.fillStyle = c;
+    ctx.fillRect(x - 1 - g, top - g, 3 + 2 * g, 5 + g);
+    for (let i = 0; i < 4 + g; i++) ctx.fillRect(x - 3 - g + i, top + 5 - g + i, 7 + 2 * g - 2 * i, 1 + (g && !i));
+  }
+}
 function drawBracket(w){
   const x0 = w.x - 5, x1 = w.x + 5, y0 = w.y - 11, y1 = w.y + 1;
   ctx.fillStyle = PAL.a;
@@ -148,6 +157,7 @@ function render(now, V){
   for (const w of S.walkers) drawWalker(w);
   for (const p of V.parts){ ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); }
   if (V.hover) drawBracket(V.hover);
+  if (V.arrow) drawArrow(V.arrow, t);
   ctx.restore();
   if (V.paused && V.mode === 'play'){ ctx.fillStyle = 'rgba(11,7,5,.35)'; ctx.fillRect(0, 0, W, H); }
 }

@@ -2,10 +2,11 @@
 import { createSim, DYING } from './sim.js';
 import { createRenderer } from './render.js';
 import { readProgress, openLevels } from './progress.js';
+import { coachFor } from './coach.js';
 import { SFX, ac, setMuteCheck } from './audio.js';
 
 const load = f => fetch(`data/${f}.json`).then(r => { if (!r.ok) throw new Error(`data/${f}.json: ${r.status}`); return r.json(); });
-const [TUN, themes, sprites, SKILLS, LEVELS, CHAPTERS] = await Promise.all(['tunables', 'themes', 'sprites', 'skills', 'levels', 'chapters'].map(load));
+const [TUN, themes, sprites, SKILLS, LEVELS, CHAPTERS, COACH] = await Promise.all(['tunables', 'themes', 'sprites', 'skills', 'levels', 'chapters', 'coach'].map(load));
 const W = TUN.W, H = TUN.H, REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ================= STATE: S = the sim (rules), V = the view (menus, effects) ================= */
@@ -13,12 +14,13 @@ const cv = document.getElementById('game');
 const R = createRenderer(cv, {tun: TUN, themes, sprites}), {PAL, SPR} = R;
 const S = createSim({tun: TUN, skills: SKILLS}, {on: simEvent, onTerrain: R.onTerrain});
 R.attach(S);
-const V = {li:0, sel:'climb', mode:'menu', paused:false, fast:false, hold:false, hover:null, parts:[], shake:0, nukeArmUntil:0};
+const V = {li:0, sel:'climb', mode:'menu', paused:false, fast:false, hold:false, hover:null, parts:[], shake:0, nukeArmUntil:0, arrow:null};
+let coach = null;                               // tutorial for this level, if it has one
 
 const SAVE_KEY = 'tumbits.v2', OLD_KEY = 'tumbits.v1';
 const readSave = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const saved = readSave(SAVE_KEY), old = readSave(OLD_KEY);
-const prog = {...readProgress(saved, old, LEVELS), opts: {muted:false, zoom:true, ...(saved?.opts || (old && {muted: !!old.muted, zoom: old.zoom !== false}))}};
+const prog = {...readProgress(saved, old, LEVELS), opts: {muted:false, zoom:true, tips:true, ...(saved?.opts || (old && {muted: !!old.muted, zoom: old.zoom !== false}))}};
 const opts = prog.opts;
 function saveProg(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(prog)); } catch {} }
 setMuteCheck(() => opts.muted);
@@ -28,6 +30,8 @@ function burst(x, y, n, cols, spd, grav){
   for (let i = 0; i < n; i++) V.parts.push({x, y, vx:(Math.random() - .5) * spd, vy:(Math.random() - .75) * spd, life:16 + (Math.random() * 20 | 0), c:cols[i % cols.length], g:grav});
 }
 function simEvent(ev, w, z){
+  if (ev === 'assign') coach?.gave(w, z);
+  if (ev === 'nuke') coach?.skip();
   SFX[ev]?.();
   if (ev === 'splat') burst(w.x, w.y - 2, 10, [PAL.o, PAL.d, PAL.h], 1.4, 0.15);
   else if (ev === 'pop'){ burst(w.x, w.y - 4, TUN.particles, [PAL.a, PAL.o, '#ffffff', PAL.d], 2.4, 0.12); V.shake = REDUCED ? 0 : TUN.shake * 3; }
@@ -46,7 +50,8 @@ function loadLevel(i){
   const L = LEVELS[i];
   S.load(L); R.levelLoaded(i + 1);
   Object.assign(V, {li:i, paused:false, fast:false, hover:null, parts:[], shake:0, nukeArmUntil:0});
-  V.sel = (SKILLS.find(s => S.skills[s.id] > 0) || SKILLS[0]).id;
+  coach = opts.tips && !prog.done[L.id] && COACH[L.id] ? coachFor(COACH, L.id, S) : null;
+  V.sel = coach ? null : (SKILLS.find(s => S.skills[s.id] > 0) || SKILLS[0]).id;   // the coach asks for the first pick
   updateTray();
 }
 const STATE_NAME = {walk:'Walker', fall:'Faller', climb:'Climber', block:'Blocker', build:'Builder', bash:'Basher', mine:'Miner', dig:'Digger', exit:'Home', splat:'Flattened', drown:'Sinking'};
@@ -96,6 +101,23 @@ function updateTray(){
     b.setAttribute('aria-label', `${s.name}, ${n} left. ${s.tip}`);
   }
 }
+/* ================= COACH: tutorial bubble, button glow and arrow ================= */
+let tipStep = -1, glowing = null;
+function updateCoach(){
+  const tip = V.mode === 'play' && coach ? coach.now(V.sel) : null, box = $('coach');
+  box.hidden = !tip;
+  const glow = !tip ? null : tip.skill ? skillBtns[tip.skill].b : tip.target?.startsWith('#') ? $(tip.target.slice(1)) : null;
+  if (glow !== glowing){ glowing?.classList.remove('nudge'); glow?.classList.add('nudge'); glowing = glow; }
+  V.arrow = tip?.walker ? {x: tip.walker.x, y: tip.walker.y - 12} : tip?.target === 'exit' ? {x: S.L.exit.x, y: S.L.exit.y - 17} : null;
+  if (tip && tip.step !== tipStep) $('coachSay').textContent = tip.say;
+  box.classList.toggle('wait', !!tip?.freeze);
+  if (tip?.freeze && tip.walker && !V.frozen) keepInView(tip.walker.x);
+  tipStep = tip ? tip.step : -1;
+  V.frozen = !!tip?.freeze;
+}
+$('coachSkip').addEventListener('click', () => { coach?.skip(); if (!V.sel) select((SKILLS.find(s => S.skills[s.id] > 0) || SKILLS[0]).id); });
+function toggleTips(){ opts.tips = !opts.tips; saveProg(); if (!opts.tips && coach) $('coachSkip').click(); }
+
 function select(id){ V.sel = id; SFX.select(); updateTray(); }
 
 function holdRepeat(btn, fn){
@@ -178,6 +200,7 @@ function syncLayout(centre){
   if (centre && S.L) centreOn(S.L.entrance.x);
 }
 function centreOn(x){ const v = $('view'); v.scrollLeft = x / W * cv.clientWidth - v.clientWidth / 2; }
+function keepInView(x){ const v = $('view'), px = x / W * cv.clientWidth - v.scrollLeft; if (px < 40 || px > v.clientWidth - 40) centreOn(x); }
 function toggleZoom(){
   const v = $('view'), mid = (v.scrollLeft + v.clientWidth / 2) / cv.clientWidth * W;
   opts.zoom = !opts.zoom; saveProg(); syncLayout(); centreOn(mid);
@@ -261,10 +284,11 @@ function updateHud(now){
 let last = performance.now(), acc = 0;
 function frame(now){
   const dt = Math.min(250, now - last); last = now;
-  if (V.mode === 'play' && !V.paused && !V.hold){
+  updateCoach();
+  if (V.mode === 'play' && !V.paused && !V.hold && !V.frozen){
     acc += dt * (V.fast ? TUN.fastMult : 1);
     const step = 1000 / TUN.tickHz; let n = 0;
-    while (acc >= step && n < TUN.maxTicksPerFrame && V.mode === 'play'){ tick(); acc -= step; n++; }
+    while (acc >= step && n < TUN.maxTicksPerFrame && V.mode === 'play'){ tick(); acc -= step; n++; updateCoach(); if (V.frozen) break; }
     if (n >= TUN.maxTicksPerFrame) acc = 0;
   } else acc = 0;
   V.hover = (ptr && V.mode === 'play') ? S.pick(ptr.x, ptr.y, V.sel) : null;
@@ -278,7 +302,10 @@ window.__tumbits = {S, V, LEVELS, start(i){ loadLevel(i); V.mode = 'play'; show(
 window.DDGDMenu?.setup({
   playing: () => $('ovMenu').hidden,
   toTitle: openMenu,
-  settings: [{ label: () => `Sound: ${opts.muted ? 'off' : 'on'}`, click: toggleMute }],
+  settings: [
+    { label: () => `Sound: ${opts.muted ? 'off' : 'on'}`, click: toggleMute },
+    { label: () => `Tips: ${opts.tips ? 'on' : 'off'}`, click: toggleTips },
+  ],
 });
 
 syncMute();
