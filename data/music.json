@@ -1,0 +1,7 @@
+{
+  "bpm": 92,
+  "roots": {"loam": 110, "clay": 123.47, "crystal": 130.81, "ash": 98, "moss": 116.54},
+  "bass": [0, null, null, 0, 7, null, 5, null, 3, null, null, 3, 5, null, 7, null, 0, null, null, 0, 10, null, 7, null, 5, null, 3, null, 7, null, null, null],
+  "lead": [12, null, null, 15, null, null, 19, null, null, null, 17, null, 15, null, null, null, 12, null, null, 15, null, 22, null, 19, null, null, null, 17, null, null, null, null],
+  "tick": [1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0]
+}

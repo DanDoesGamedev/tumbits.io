@@ -5,27 +5,32 @@ import { readProgress, openLevels } from './progress.js';
 import { cleanLevel, levelProblems } from './levels.js';
 import { myLevels, readDraft, decodeLevel } from './share.js';
 import { coachFor } from './coach.js';
-import { SFX, ac, setMuteCheck } from './audio.js';
+import { SFX, ac, setVolumes, playMusic } from './audio.js';
 
 const load = f => fetch(`data/${f}.json`).then(r => { if (!r.ok) throw new Error(`data/${f}.json: ${r.status}`); return r.json(); });
-const [TUN, themes, sprites, SKILLS, LEVELS, CHAPTERS, COACH] = await Promise.all(['tunables', 'themes', 'sprites', 'skills', 'levels', 'chapters', 'coach'].map(load));
+const [TUN, themes, sprites, SKILLS, LEVELS, CHAPTERS, COACH, SONG] = await Promise.all(['tunables', 'themes', 'sprites', 'skills', 'levels', 'chapters', 'coach', 'music'].map(load));
 const W = TUN.W, H = TUN.H, REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ================= STATE: S = the sim (rules), V = the view (menus, effects) ================= */
 const cv = document.getElementById('game');
 const R = createRenderer(cv, {tun: TUN, themes, sprites}), {PAL, SPR} = R;
 const S = createSim({tun: TUN, skills: SKILLS}, {on: simEvent, onTerrain: R.onTerrain});
-R.attach(S);
+/* now and then a removed pixel flies off as a crumb */
+R.attach(S, (x, y, c) => {
+  SFX.dig();
+  if (Math.random() < TUN.crumbChance && V.parts.length < TUN.maxParts) V.parts.push({x, y, vx:(Math.random() - .5) * 1.4, vy:-Math.random() * 1.6, life:10 + (Math.random() * 12 | 0), c, g:.16});
+});
 const V = {li:0, sel:'climb', mode:'menu', paused:false, fast:false, hold:false, hover:null, parts:[], shake:0, nukeArmUntil:0, arrow:null};
 let coach = null;                               // tutorial for this level, if it has one
 
 const SAVE_KEY = 'tumbits.v2', OLD_KEY = 'tumbits.v1';
 const readSave = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const saved = readSave(SAVE_KEY), old = readSave(OLD_KEY);
-const prog = {...readProgress(saved, old, LEVELS), opts: {muted:false, zoom:true, tips:true, ...(saved?.opts || (old && {muted: !!old.muted, zoom: old.zoom !== false}))}};
+const prog = {...readProgress(saved, old, LEVELS), opts: {sound:2, music:1, shake:!REDUCED, zoom:true, tips:true, ...(saved?.opts || (old && {zoom: old.zoom !== false, ...(old.muted && {sound:0, music:0})}))}};
 const opts = prog.opts;
 function saveProg(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(prog)); } catch {} }
-setMuteCheck(() => opts.muted);
+const applyVolumes = () => setVolumes(opts.sound, opts.music);
+applyVolumes();
 
 /* ================= EFFECTS: what each sim event looks and sounds like ================= */
 function burst(x, y, n, cols, spd, grav){
@@ -36,13 +41,16 @@ function simEvent(ev, w, z){
   if (ev === 'nuke') coach?.skip();
   SFX[ev]?.();
   if (ev === 'splat') burst(w.x, w.y - 2, 10, [PAL.o, PAL.d, PAL.h], 1.4, 0.15);
-  else if (ev === 'pop'){ burst(w.x, w.y - 4, TUN.particles, [PAL.a, PAL.o, '#ffffff', PAL.d], 2.4, 0.12); V.shake = REDUCED ? 0 : TUN.shake * 3; }
+  else if (ev === 'pop'){ burst(w.x, w.y - 4, TUN.particles, [PAL.a, PAL.o, '#ffffff', PAL.d], 2.4, 0.12); V.shake = opts.shake ? TUN.shake * 3 : 0; }
   else if (ev === 'drown') burst(w.x, w.y, 8, z.t === 'lava' ? [PAL.a, '#ff7a2a'] : ['#9fdcff', '#ffffff'], 0.8, -0.04);
+  else if (ev === 'land') burst(w.x, w.y, 4, ['#cdb79c', '#8a7a66'], 1, 0.05);
+  else if (ev === 'saved'){ burst(S.L.exit.x, S.L.exit.y - 6, 6, [PAL.a, '#fff4e0'], 1.4, -0.02); if (S.saved === S.L.need) SFX.goal(); }
   else if (ev === 'assign') updateTray();
   else if (ev === 'end') finish();
 }
 function tick(){
   S.step();
+  if (S.timeLeft <= TUN.hurrySec * TUN.tickHz && S.timeLeft % TUN.tickHz === 0 && S.timeLeft > 0) SFX.hurry();
   for (const p of V.parts){ p.x += p.vx; p.y += p.vy; p.vy += p.g; p.life--; }
   V.parts = V.parts.filter(p => p.life > 0);
   if (V.shake > 0) V.shake--;
@@ -53,7 +61,7 @@ function loadLevel(which){
   const i = typeof which === 'number' ? which : -1, L = i < 0 ? which : LEVELS[i];
   S.load(L); R.levelLoaded(i + 1);
   Object.assign(V, {li:i, paused:false, fast:false, hover:null, parts:[], shake:0, nukeArmUntil:0});
-  coach = opts.tips && !prog.done[L.id] && COACH[L.id] ? coachFor(COACH, L.id, S) : null;
+  coach = i >= 0 && opts.tips && !prog.done[L.id] && COACH[L.id] ? coachFor(COACH, L.id, S) : null;
   V.sel = coach ? null : (SKILLS.find(s => S.skills[s.id] > 0) || SKILLS[0]).id;   // the coach asks for the first pick
   updateTray();
 }
@@ -69,9 +77,10 @@ function describe(w){
 
 /* ================= UI ================= */
 const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const skillsEl = $('skills'), sLevel = $('sLevel'), sOut = $('sOut'), sHome = $('sHome'), sTime = $('sTime'), sHover = $('sHover'), rateV = $('rateV');
 const btnPause = $('btnPause'), btnFast = $('btnFast'), btnNuke = $('btnNuke'), btnMute = $('btnMute');
-const OVS = ['ovMenu', 'ovCard', 'ovResult'];
+const OVS = ['ovMenu', 'ovSettings', 'ovCard', 'ovResult'];
 function show(id){ for (const o of OVS) $(o).hidden = o !== id; }
 
 function skillIcon(id){
@@ -141,8 +150,35 @@ function pressNuke(){
   if (now < V.nukeArmUntil){ V.nukeArmUntil = 0; S.nuke(); }
   else { V.nukeArmUntil = now + TUN.nukeConfirmMs; SFX.warn(); }
 }
-function toggleMute(){ opts.muted = !opts.muted; saveProg(); syncMute(); if (!opts.muted) SFX.select(); }
-function syncMute(){ btnMute.textContent = opts.muted ? 'Sound off' : 'Sound on'; btnMute.setAttribute('aria-pressed', String(opts.muted)); }
+/* ================= SETTINGS: one list, shown in the pause menu and on the title's Settings card ================= */
+const LEVEL_NAME = ['off', 'low', 'medium', 'high'], onOff = v => (v ? 'on' : 'off');
+const cycle = k => { opts[k] = (opts[k] + 1) % LEVEL_NAME.length; changed(); };
+const flip = k => { opts[k] = !opts[k]; changed(); };
+function changed(){ saveProg(); applyVolumes(); syncMute(); SFX.select(); }
+let resetAt = 0;
+const SETTINGS = [
+  { label: () => `Sound: ${LEVEL_NAME[opts.sound]}`, click: () => cycle('sound') },
+  { label: () => `Music: ${LEVEL_NAME[opts.music]}`, click: () => cycle('music') },
+  { label: () => `Screen shake: ${onOff(opts.shake)}`, click: () => flip('shake') },
+  { label: () => `Tips: ${onOff(opts.tips)}`, click: toggleTips },
+];
+const RESET = { label: () => (performance.now() < resetAt ? 'Sure? Tap again' : 'Clear progress'), click: () => {
+  if (performance.now() > resetAt){ resetAt = performance.now() + TUN.nukeConfirmMs; return; }
+  resetAt = 0; prog.best = {}; prog.done = {}; saveProg(); openMenu();
+} };
+function openSettings(){
+  const box = $('setList'); box.textContent = '';
+  for (const s of [...SETTINGS, RESET]){ const b = el('button', '', s.label()); b.type = 'button'; b.addEventListener('click', () => { s.click(); b.textContent = s.label(); }); box.append(b); }
+  show('ovSettings'); box.querySelector('button').focus({preventScroll:true});
+}
+/* the quick button silences everything, then brings back what was set before */
+let before = null;
+function toggleMute(){
+  if (opts.sound || opts.music){ before = {sound: opts.sound, music: opts.music}; opts.sound = opts.music = 0; }
+  else Object.assign(opts, before || {sound:2, music:1});
+  changed();
+}
+function syncMute(){ const off = !opts.sound && !opts.music; btnMute.textContent = off ? 'Sound off' : 'Sound on'; btnMute.setAttribute('aria-pressed', String(off)); }
 function restart(){ loadLevel(V.li < 0 ? S.L : V.li); startPlay(); }
 
 btnPause.addEventListener('click', togglePause);
@@ -150,6 +186,8 @@ btnFast.addEventListener('click', toggleFast);
 btnNuke.addEventListener('click', pressNuke);
 $('btnRestart').addEventListener('click', () => { if (V.mode === 'play' || V.mode === 'result') restart(); });
 btnMute.addEventListener('click', toggleMute);
+$('btnSettings').addEventListener('click', openSettings);
+$('setBack').addEventListener('click', openMenu);
 $('btnLevels').addEventListener('click', openMenu);
 $('cStart').addEventListener('click', startPlay);
 $('cBack').addEventListener('click', openMenu);
@@ -158,7 +196,6 @@ $('rMenu').addEventListener('click', openMenu);
 $('rNext').addEventListener('click', () => openCard(V.li + 1));
 
 function fmtTime(sec){ return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 function openMenu(){
   V.mode = 'menu'; V.hover = null;
   const list = $('lvlList'); list.textContent = '';
@@ -171,7 +208,7 @@ function openMenu(){
       const b = el('button', 'lv'); b.type = 'button'; b.disabled = locked;
       b.classList.toggle('done', !!prog.done[L.id]);
       b.append(el('span', 'n', i + 1), el('span', 't', locked ? 'Locked' : L.name),
-        el('span', 'b', best != null ? `Best ${best}/${L.count}${prog.done[L.id] ? ' ✓' : ''}` : `Save ${L.need} of ${L.count}`));
+        el('span', 'b', best != null ? best >= L.count ? 'All home ★' : `Best ${best}/${L.count}${prog.done[L.id] ? ' ✓' : ''}` : `Save ${L.need} of ${L.count}`));
       b.addEventListener('click', () => openCard(i)); grid.append(b);
     }
     list.append(head, el('p', 'small', ch.note), grid);
@@ -230,15 +267,17 @@ function finish(){
   V.mode = 'result'; V.hover = null;
   const L = S.L, win = S.saved >= L.need, custom = V.li < 0, last = custom || V.li === LEVELS.length - 1;
   if (!custom){
-  prog.best[L.id] = Math.max(prog.best[L.id] || 0, S.saved);
-  if (win) prog.done[L.id] = true;
+    prog.best[L.id] = Math.max(prog.best[L.id] || 0, S.saved);
+    if (win) prog.done[L.id] = true;
   }
   saveProg();
   win ? SFX.win() : SFX.lose();
   $('rNum').textContent = custom ? L.name : `Level ${V.li + 1}: ${L.name}`;
   $('rEdit').hidden = !custom;
-  $('rTitle').textContent = win ? (!custom && LEVELS.every(l => prog.done[l.id]) ? 'Every burrow cleared' : 'Home safe') : 'Not enough made it';
-  $('rBody').textContent = `${S.saved} of ${L.count} reached the burrow. You needed ${L.need}.` + (win ? '' : ' Try a different order of jobs.');
+  $('rTitle').textContent = win ? (!custom && LEVELS.every(l => prog.done[l.id]) ? 'Every burrow cleared' : S.saved === L.count ? 'Everyone home' : 'Home safe') : 'Not enough made it';
+  $('rBody').textContent = win ? `You needed ${L.need}.` : `You needed ${L.need}. Try giving the jobs in a different order, or a little earlier.`;
+  const used = SKILLS.reduce((n, s) => n + (L.skills[s.id] || 0) - S.skills[s.id], 0);
+  $('rUsed').textContent = String(used); $('rTime').textContent = fmtTime(Math.ceil(S.timeLeft / TUN.tickHz)); $('rHome').textContent = `${S.saved}/${L.count}`;
   const next = $('rNext'); next.hidden = !win || last;
   show('ovResult'); (win && !last ? next : $('rRetry')).focus({preventScroll:true});
 }
@@ -291,6 +330,7 @@ function updateHud(now){
   setText(sHome, `${S.saved}/${S.L.need}`);
   sHome.classList.toggle('met', S.saved >= S.L.need);
   setText(sTime, fmtTime(Math.ceil(S.timeLeft / TUN.tickHz)));
+  sTime.classList.toggle('low', V.mode === 'play' && S.timeLeft <= TUN.hurrySec * TUN.tickHz);
   setText(rateV, String(S.rate));
   setText(sHover, V.hover ? describe(V.hover) : 'nobody');
   const armed = now < V.nukeArmUntil;
@@ -307,6 +347,7 @@ let last = performance.now(), acc = 0;
 function frame(now){
   const dt = Math.min(250, now - last); last = now;
   updateCoach();
+  if (V.mode === 'play' && !V.paused) playMusic(SONG, S.L.theme);
   if (V.mode === 'play' && !V.paused && !V.hold && !V.frozen){
     acc += dt * (V.fast ? TUN.fastMult : 1);
     const step = 1000 / TUN.tickHz; let n = 0;
@@ -322,12 +363,9 @@ function frame(now){
 window.__tumbits = {S, V, LEVELS, start(i){ loadLevel(i); V.mode = 'play'; show(null); }, tick(n = 1){ for (let i = 0; i < n && V.mode === 'play'; i++) tick(); }, hold(v){ V.hold = v; }};
 
 window.DDGDMenu?.setup({
-  playing: () => $('ovMenu').hidden,
+  playing: () => V.mode !== 'menu',
   toTitle: openMenu,
-  settings: [
-    { label: () => `Sound: ${opts.muted ? 'off' : 'on'}`, click: toggleMute },
-    { label: () => `Tips: ${opts.tips ? 'on' : 'off'}`, click: toggleTips },
-  ],
+  settings: SETTINGS,
 });
 
 syncMute();

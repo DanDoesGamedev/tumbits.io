@@ -42,5 +42,8 @@
   "particles": 28,
   "nukeConfirmMs": 2000,
   "openAhead": 3,
-  "editorSnap": 2
+  "editorSnap": 2,
+  "crumbChance": 0.07,
+  "maxParts": 240,
+  "hurrySec": 15
 }
