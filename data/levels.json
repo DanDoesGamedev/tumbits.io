@@ -1,10 +1,10 @@
 [
   {
-    "id": "first-steps", "name": "First steps", "theme": "loam",
-    "hint": "Tumbits wander on their own. Pick a skill below, then click a Tumbit to give it that job. This one only needs walking.",
+    "id": "first-steps", "name": "First steps", "chapter": "school", "theme": "loam",
+    "hint": "Tumbits wander on their own and turn round at walls. This lot only need to walk. Watch them go.",
     "count": 10, "need": 7, "rate": 50, "time": 180,
     "entrance": {"x": 50, "y": 115}, "exit": {"x": 340, "y": 149},
-    "skills": {"block": 1, "dig": 1},
+    "skills": {},
     "shapes": [
       {"t": "rect", "x": 0, "y": 150, "w": 400, "h": 50},
       {"t": "oval", "x": 200, "y": 150, "rx": 34, "ry": 9}
@@ -12,7 +12,18 @@
     "hazards": []
   },
   {
-    "id": "dig-down", "name": "Dig down", "theme": "loam",
+    "id": "hold-the-line", "name": "Hold the line", "chapter": "school", "theme": "loam",
+    "hint": "Water waits to the right. Plant a Blocker to send the crowd back to the burrow.",
+    "count": 15, "need": 11, "rate": 40, "time": 200,
+    "entrance": {"x": 170, "y": 115}, "exit": {"x": 40, "y": 149},
+    "skills": {"block": 1},
+    "shapes": [
+      {"t": "rect", "x": 0, "y": 150, "w": 300, "h": 50}
+    ],
+    "hazards": [{"t": "water", "x": 300, "y": 172, "w": 100, "h": 28}]
+  },
+  {
+    "id": "dig-down", "name": "Dig down", "chapter": "school", "theme": "loam",
     "hint": "The shelf has no way off. Choose Dig and click a Tumbit standing on it.",
     "count": 12, "need": 9, "rate": 50, "time": 180,
     "entrance": {"x": 60, "y": 100}, "exit": {"x": 320, "y": 169},
@@ -24,56 +35,7 @@
     "hazards": []
   },
   {
-    "id": "hold-the-line", "name": "Hold the line", "theme": "loam",
-    "hint": "Water waits to the right. Plant a Blocker to send the crowd back to the burrow.",
-    "count": 20, "need": 14, "rate": 40, "time": 200,
-    "entrance": {"x": 170, "y": 115}, "exit": {"x": 40, "y": 149},
-    "skills": {"block": 1},
-    "shapes": [
-      {"t": "rect", "x": 0, "y": 150, "w": 300, "h": 50}
-    ],
-    "hazards": [{"t": "water", "x": 300, "y": 172, "w": 100, "h": 28}]
-  },
-  {
-    "id": "mind-the-gap", "name": "Mind the gap", "theme": "clay",
-    "hint": "Stair over the water. A Blocker behind your builder keeps the crowd back; Pop it once the bridge is done.",
-    "count": 20, "need": 12, "rate": 30, "time": 240,
-    "entrance": {"x": 40, "y": 115}, "exit": {"x": 350, "y": 149},
-    "skills": {"build": 6, "block": 1, "bomb": 2},
-    "shapes": [
-      {"t": "rect", "x": 0, "y": 150, "w": 170, "h": 50},
-      {"t": "rect", "x": 230, "y": 150, "w": 170, "h": 50}
-    ],
-    "hazards": [{"t": "water", "x": 170, "y": 176, "w": 60, "h": 24}]
-  },
-  {
-    "id": "up-and-over", "name": "Up and over", "theme": "crystal",
-    "hint": "Steel cannot be dug. Climbers can scale it, but the far side is a long way down.",
-    "count": 12, "need": 9, "rate": 20, "time": 240,
-    "entrance": {"x": 60, "y": 115}, "exit": {"x": 330, "y": 149},
-    "skills": {"climb": 12, "float": 12},
-    "shapes": [
-      {"t": "rect", "x": 0, "y": 150, "w": 400, "h": 50},
-      {"t": "steel", "x": 190, "y": 60, "w": 14, "h": 90}
-    ],
-    "hazards": []
-  },
-  {
-    "id": "tunnel-vision", "name": "Tunnel vision", "theme": "clay",
-    "hint": "Three earth walls stand between the hatch and home. Bash through them.",
-    "count": 15, "need": 12, "rate": 40, "time": 240,
-    "entrance": {"x": 40, "y": 115}, "exit": {"x": 350, "y": 149},
-    "skills": {"bash": 5},
-    "shapes": [
-      {"t": "rect", "x": 0, "y": 150, "w": 400, "h": 50},
-      {"t": "rect", "x": 120, "y": 110, "w": 12, "h": 40},
-      {"t": "rect", "x": 200, "y": 100, "w": 14, "h": 50},
-      {"t": "rect", "x": 280, "y": 115, "w": 12, "h": 35}
-    ],
-    "hazards": []
-  },
-  {
-    "id": "mine-shaft", "name": "Mine shaft", "theme": "clay",
+    "id": "mine-shaft", "name": "Mine shaft", "chapter": "school", "theme": "clay",
     "hint": "The cliff is too tall to drop. Mine a slanted tunnel, and start late enough to come out near the bottom.",
     "count": 15, "need": 11, "rate": 35, "time": 240,
     "entrance": {"x": 40, "y": 80}, "exit": {"x": 360, "y": 169},
@@ -85,24 +47,11 @@
     "hazards": []
   },
   {
-    "id": "countdown", "name": "Countdown", "theme": "crystal",
-    "hint": "A thin earth wall seals the way. Time a Pop so it bursts right beside the wall.",
-    "count": 15, "need": 10, "rate": 40, "time": 200,
-    "entrance": {"x": 60, "y": 120}, "exit": {"x": 320, "y": 149},
-    "skills": {"bomb": 4},
-    "shapes": [
-      {"t": "steel", "x": 0, "y": 150, "w": 400, "h": 50},
-      {"t": "rect", "x": 160, "y": 112, "w": 8, "h": 38},
-      {"t": "steel", "x": 150, "y": 104, "w": 28, "h": 8}
-    ],
-    "hazards": []
-  },
-  {
-    "id": "float-on", "name": "Float on", "theme": "crystal",
+    "id": "float-on", "name": "Float on", "chapter": "school", "theme": "crystal",
     "hint": "The shelf ends in a long drop. Give each Tumbit a Float before it walks off.",
-    "count": 10, "need": 8, "rate": 30, "time": 180,
+    "count": 8, "need": 6, "rate": 30, "time": 180,
     "entrance": {"x": 40, "y": 40}, "exit": {"x": 330, "y": 169},
-    "skills": {"float": 10},
+    "skills": {"float": 8},
     "shapes": [
       {"t": "rect", "x": 0, "y": 60, "w": 150, "h": 12},
       {"t": "rect", "x": 0, "y": 170, "w": 400, "h": 30}
@@ -110,19 +59,142 @@
     "hazards": []
   },
   {
-    "id": "stairway", "name": "Stairway", "theme": "loam",
-    "hint": "The burrow sits on a high ledge. Chain builders so the stair meets the top.",
-    "count": 15, "need": 10, "rate": 30, "time": 240,
-    "entrance": {"x": 40, "y": 140}, "exit": {"x": 362, "y": 133},
-    "skills": {"build": 6, "block": 2},
+    "id": "up-and-over", "name": "Up and over", "chapter": "school", "theme": "crystal",
+    "hint": "Steel cannot be dug. Climbers can scale it, but the far side is a long way down.",
+    "count": 8, "need": 6, "rate": 20, "time": 240,
+    "entrance": {"x": 60, "y": 115}, "exit": {"x": 330, "y": 149},
+    "skills": {"climb": 8, "float": 8},
     "shapes": [
-      {"t": "rect", "x": 0, "y": 170, "w": 400, "h": 30},
-      {"t": "rect", "x": 300, "y": 134, "w": 100, "h": 36}
+      {"t": "rect", "x": 0, "y": 150, "w": 400, "h": 50},
+      {"t": "steel", "x": 190, "y": 60, "w": 14, "h": 90}
     ],
     "hazards": []
   },
   {
-    "id": "underpass", "name": "Underpass", "theme": "crystal",
+    "id": "countdown", "name": "Countdown", "chapter": "school", "theme": "crystal",
+    "hint": "A thin earth wall seals the way. A Pop goes off five seconds after you give it, so start it by the little flag.",
+    "count": 15, "need": 10, "rate": 40, "time": 200,
+    "entrance": {"x": 40, "y": 120}, "exit": {"x": 320, "y": 149},
+    "skills": {"bomb": 4},
+    "shapes": [
+      {"t": "steel", "x": 0, "y": 150, "w": 400, "h": 50},
+      {"t": "rect", "x": 160, "y": 112, "w": 5, "h": 38},
+      {"t": "steel", "x": 150, "y": 104, "w": 28, "h": 8}
+    ],
+    "hazards": [],
+    "marks": [{"x": 58, "y": 149}]
+  },
+  {
+    "id": "tunnel-vision", "name": "Tunnel vision", "chapter": "school", "theme": "clay",
+    "hint": "Three earth walls stand between the hatch and home. Bash through them.",
+    "count": 15, "need": 12, "rate": 40, "time": 240,
+    "entrance": {"x": 40, "y": 115}, "exit": {"x": 350, "y": 149},
+    "skills": {"bash": 6},
+    "shapes": [
+      {"t": "rect", "x": 0, "y": 150, "w": 400, "h": 50},
+      {"t": "rect", "x": 120, "y": 110, "w": 12, "h": 40},
+      {"t": "rect", "x": 200, "y": 100, "w": 14, "h": 50},
+      {"t": "rect", "x": 280, "y": 115, "w": 12, "h": 35}
+    ],
+    "hazards": []
+  },
+  {
+    "id": "mind-the-gap", "name": "Mind the gap", "chapter": "school", "theme": "clay",
+    "hint": "Stair over the water: two Builds, one after the other. A Blocker keeps the crowd back; Pop it once the bridge is done.",
+    "count": 20, "need": 12, "rate": 30, "time": 240,
+    "entrance": {"x": 40, "y": 115}, "exit": {"x": 350, "y": 149},
+    "skills": {"build": 6, "block": 1, "bomb": 2},
+    "shapes": [
+      {"t": "rect", "x": 0, "y": 150, "w": 170, "h": 50},
+      {"t": "rect", "x": 206, "y": 150, "w": 194, "h": 50}
+    ],
+    "hazards": [{"t": "water", "x": 170, "y": 176, "w": 36, "h": 24}]
+  },
+  {
+    "id": "about-turn", "name": "About turn", "chapter": "deep", "theme": "moss",
+    "hint": "They are walking the wrong way. Turn them round, then find a way down.",
+    "count": 16, "need": 12, "rate": 40, "time": 220,
+    "entrance": {"x": 200, "y": 62}, "exit": {"x": 230, "y": 139},
+    "skills": {"block": 2, "dig": 2},
+    "shapes": [
+      {"t": "rect", "x": 60, "y": 90, "w": 280, "h": 12},
+      {"t": "steel", "x": 60, "y": 60, "w": 8, "h": 30},
+      {"t": "rect", "x": 0, "y": 140, "w": 260, "h": 60}
+    ],
+    "hazards": [{"t": "water", "x": 260, "y": 172, "w": 140, "h": 28}]
+  },
+  {
+    "id": "pop-the-cork", "name": "Pop the cork", "chapter": "deep", "theme": "crystal",
+    "hint": "No digging here: only a Pop can blow the plug out of the steel. Count to five.",
+    "count": 15, "need": 11, "rate": 40, "time": 200,
+    "entrance": {"x": 50, "y": 70}, "exit": {"x": 330, "y": 149},
+    "skills": {"bomb": 3},
+    "shapes": [
+      {"t": "steel", "x": 0, "y": 100, "w": 400, "h": 7},
+      {"t": "rect", "x": 180, "y": 100, "w": 22, "h": 7},
+      {"t": "steel", "x": 0, "y": 150, "w": 400, "h": 50}
+    ],
+    "hazards": []
+  },
+  {
+    "id": "under-the-lava", "name": "Under the lava", "chapter": "deep", "theme": "ash",
+    "hint": "The way over is on fire. Go down at a slant, then straight ahead before you hit the steel.",
+    "count": 15, "need": 11, "rate": 30, "time": 260,
+    "entrance": {"x": 30, "y": 60}, "exit": {"x": 360, "y": 169},
+    "skills": {"mine": 2, "bash": 3},
+    "shapes": [
+      {"t": "rect", "x": 0, "y": 90, "w": 400, "h": 95},
+      {"t": "steel", "x": 0, "y": 185, "w": 400, "h": 15},
+      {"t": "cut", "x": 170, "y": 90, "w": 100, "h": 35},
+      {"t": "cut", "x": 290, "y": 118, "w": 110, "h": 52}
+    ],
+    "hazards": [{"t": "lava", "x": 170, "y": 95, "w": 100, "h": 30}]
+  },
+  {
+    "id": "three-floors-down", "name": "Three floors down", "chapter": "deep", "theme": "moss",
+    "hint": "Every floor has one soft patch. Follow the crowd down and dig where the steel stops.",
+    "count": 15, "need": 12, "rate": 45, "time": 240,
+    "entrance": {"x": 40, "y": 30}, "exit": {"x": 340, "y": 184},
+    "skills": {"dig": 4},
+    "shapes": [
+      {"t": "steel", "x": 0, "y": 50, "w": 400, "h": 10},
+      {"t": "rect", "x": 90, "y": 50, "w": 40, "h": 10},
+      {"t": "steel", "x": 0, "y": 95, "w": 400, "h": 10},
+      {"t": "rect", "x": 250, "y": 95, "w": 40, "h": 10},
+      {"t": "steel", "x": 0, "y": 140, "w": 400, "h": 10},
+      {"t": "rect", "x": 60, "y": 140, "w": 40, "h": 10},
+      {"t": "steel", "x": 0, "y": 185, "w": 400, "h": 15}
+    ],
+    "hazards": []
+  },
+  {
+    "id": "rush-hour", "name": "Rush hour", "chapter": "deep", "theme": "ash",
+    "hint": "Forty Tumbits, no patience. Stop them before the lava, then open the wall behind them.",
+    "count": 40, "need": 30, "rate": 85, "time": 80,
+    "entrance": {"x": 220, "y": 115}, "exit": {"x": 40, "y": 149},
+    "skills": {"block": 2, "bash": 3},
+    "shapes": [
+      {"t": "rect", "x": 0, "y": 150, "w": 340, "h": 50},
+      {"t": "rect", "x": 120, "y": 108, "w": 14, "h": 42}
+    ],
+    "hazards": [{"t": "lava", "x": 340, "y": 176, "w": 60, "h": 24}]
+  },
+  {
+    "id": "under-the-wall", "name": "Under the wall", "chapter": "deep", "theme": "crystal",
+    "hint": "Steel goes deep, but not all the way down.",
+    "count": 15, "need": 11, "rate": 35, "time": 240,
+    "entrance": {"x": 40, "y": 85}, "exit": {"x": 350, "y": 169},
+    "skills": {"dig": 2, "bash": 3, "block": 1},
+    "shapes": [
+      {"t": "rect", "x": 0, "y": 120, "w": 400, "h": 50},
+      {"t": "steel", "x": 0, "y": 170, "w": 400, "h": 30},
+      {"t": "cut", "x": 260, "y": 120, "w": 140, "h": 50},
+      {"t": "steel", "x": 180, "y": 40, "w": 14, "h": 108}
+    ],
+    "hazards": []
+  },
+  {
+    "id": "underpass", "name": "Underpass", "chapter": "deep", "theme": "crystal",
     "hint": "Only the soft patch of the shelf can be dug. Below it, another wall stands in the way.",
     "count": 20, "need": 15, "rate": 40, "time": 240,
     "entrance": {"x": 40, "y": 80}, "exit": {"x": 350, "y": 149},
@@ -137,17 +209,86 @@
     "hazards": []
   },
   {
-    "id": "grand-tour", "name": "Grand tour", "theme": "ash",
-    "hint": "A wall, a lava pit, a stump, then home. Every trick you have learned is on the tray.",
+    "id": "stairway", "name": "Stairway", "chapter": "deep", "theme": "loam",
+    "hint": "The burrow sits on a high ledge. Chain builders so the stair meets the top.",
+    "count": 15, "need": 10, "rate": 30, "time": 240,
+    "entrance": {"x": 40, "y": 140}, "exit": {"x": 362, "y": 133},
+    "skills": {"build": 6, "block": 2},
+    "shapes": [
+      {"t": "rect", "x": 0, "y": 170, "w": 400, "h": 30},
+      {"t": "rect", "x": 300, "y": 134, "w": 100, "h": 36}
+    ],
+    "hazards": []
+  },
+  {
+    "id": "two-flights", "name": "Two flights", "chapter": "deep", "theme": "clay",
+    "hint": "Two ledges, two staircases. Start each one far enough back to reach the top.",
+    "count": 15, "need": 10, "rate": 30, "time": 320,
+    "entrance": {"x": 40, "y": 145}, "exit": {"x": 375, "y": 111},
+    "skills": {"build": 8, "block": 2, "bomb": 1},
+    "shapes": [
+      {"t": "rect", "x": 0, "y": 180, "w": 400, "h": 20},
+      {"t": "rect", "x": 170, "y": 146, "w": 230, "h": 34},
+      {"t": "rect", "x": 290, "y": 112, "w": 110, "h": 34}
+    ],
+    "hazards": []
+  },
+  {
+    "id": "hot-feet", "name": "Hot feet", "chapter": "deep", "theme": "ash",
+    "hint": "Three gaps, one stair each. Your builder has to stay ahead of the crowd.",
+    "count": 16, "need": 11, "rate": 8, "time": 260,
+    "entrance": {"x": 30, "y": 48}, "exit": {"x": 378, "y": 151},
+    "skills": {"build": 5, "block": 1, "bomb": 1},
+    "shapes": [
+      {"t": "rect", "x": 0, "y": 80, "w": 110, "h": 120},
+      {"t": "rect", "x": 126, "y": 104, "w": 94, "h": 96},
+      {"t": "rect", "x": 236, "y": 128, "w": 84, "h": 72},
+      {"t": "rect", "x": 336, "y": 152, "w": 64, "h": 48}
+    ],
+    "hazards": [{"t": "lava", "x": 110, "y": 176, "w": 16, "h": 24}, {"t": "lava", "x": 220, "y": 176, "w": 16, "h": 24}, {"t": "lava", "x": 320, "y": 176, "w": 16, "h": 24}]
+  },
+  {
+    "id": "stepping-stones", "name": "Stepping stones", "chapter": "deep", "theme": "crystal",
+    "hint": "One island, two gaps. Hold the crowd on the near bank while your builder does both.",
+    "count": 16, "need": 11, "rate": 30, "time": 280,
+    "entrance": {"x": 30, "y": 105}, "exit": {"x": 365, "y": 139},
+    "skills": {"build": 5, "block": 1, "bomb": 1},
+    "shapes": [
+      {"t": "rect", "x": 0, "y": 140, "w": 120, "h": 60},
+      {"t": "rect", "x": 156, "y": 140, "w": 78, "h": 60},
+      {"t": "rect", "x": 270, "y": 140, "w": 130, "h": 60}
+    ],
+    "hazards": [{"t": "water", "x": 120, "y": 176, "w": 36, "h": 24}, {"t": "water", "x": 234, "y": 176, "w": 36, "h": 24}]
+  },
+  {
+    "id": "grand-tour", "name": "Grand tour", "chapter": "deep", "theme": "ash",
+    "hint": "A wall, a lava pit, a stump, then home. Three stairs in a row will clear the pit.",
     "count": 25, "need": 17, "rate": 35, "time": 300,
     "entrance": {"x": 30, "y": 115}, "exit": {"x": 360, "y": 149},
     "skills": {"climb": 4, "float": 4, "bomb": 2, "block": 2, "build": 6, "bash": 3, "mine": 2},
     "shapes": [
       {"t": "rect", "x": 0, "y": 150, "w": 170, "h": 50},
       {"t": "rect", "x": 100, "y": 106, "w": 12, "h": 44},
-      {"t": "rect", "x": 240, "y": 150, "w": 160, "h": 50},
+      {"t": "rect", "x": 230, "y": 150, "w": 170, "h": 50},
       {"t": "rect", "x": 280, "y": 128, "w": 10, "h": 22}
     ],
-    "hazards": [{"t": "lava", "x": 170, "y": 180, "w": 70, "h": 20}]
+    "hazards": [{"t": "lava", "x": 170, "y": 180, "w": 60, "h": 20}]
+  },
+  {
+    "id": "home-stretch", "name": "Home stretch", "chapter": "deep", "theme": "ash",
+    "hint": "Down, through, across and down again. One last crowd to bring home.",
+    "count": 25, "need": 16, "rate": 25, "time": 340,
+    "entrance": {"x": 30, "y": 30}, "exit": {"x": 372, "y": 144},
+    "skills": {"climb": 2, "float": 3, "bomb": 2, "block": 2, "build": 4, "bash": 3, "mine": 1, "dig": 3},
+    "shapes": [
+      {"t": "steel", "x": 0, "y": 50, "w": 250, "h": 8},
+      {"t": "rect", "x": 120, "y": 50, "w": 30, "h": 8},
+      {"t": "rect", "x": 0, "y": 95, "w": 240, "h": 14},
+      {"t": "rect", "x": 196, "y": 58, "w": 12, "h": 37},
+      {"t": "steel", "x": 282, "y": 95, "w": 118, "h": 8},
+      {"t": "rect", "x": 320, "y": 95, "w": 24, "h": 8},
+      {"t": "rect", "x": 290, "y": 145, "w": 110, "h": 55}
+    ],
+    "hazards": [{"t": "lava", "x": 240, "y": 172, "w": 50, "h": 28}, {"t": "lava", "x": 0, "y": 172, "w": 240, "h": 28}]
   }
 ]
