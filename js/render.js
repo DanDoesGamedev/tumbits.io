@@ -9,7 +9,7 @@ const ctx = canvas.getContext('2d');
 const layer = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
 const terr = layer(), tctx = terr.getContext('2d'), bgc = layer(), bctx = bgc.getContext('2d');
 const timg = tctx.createImageData(W, H);
-let tdirty = true;
+let tdirty = true, onCrumb = () => {};
 
 function mkSprite(rows, flip){
   const c = document.createElement('canvas'); c.width = rows[0].length; c.height = rows.length;
@@ -19,16 +19,29 @@ function mkSprite(rows, flip){
 }
 const SPR = {};
 for (const k in FRAMES) SPR[k] = [mkSprite(FRAMES[k], true), mkSprite(FRAMES[k], false)];
-const sprite = (k, w) => SPR[k][w.dir > 0 ? 1 : 0];
+/* same sprites with a dark rim, so Tumbits stand out against dirt of any colour */
+function rimmed(src){
+  const c = document.createElement('canvas'); c.width = src.width + 2; c.height = src.height + 2;
+  const g = c.getContext('2d');
+  for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(src, x, y);
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = PAL.rim; g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'source-over'; g.drawImage(src, 1, 1);
+  return c;
+}
+const RIM = {};
+for (const k in SPR) RIM[k] = SPR[k].map(rimmed);
+const sprite = (k, w) => RIM[k][w.dir > 0 ? 1 : 0];
 
 const hex = h => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
 const BRICK_RGB = BRICK.map(hex), STEEL_RGB = STEEL.map(hex);
+const shade = (c, k) => c.map(v => Math.min(255, Math.round(v * k)));
 function paint(i, c){ const d = timg.data; d[i*4] = c[0]; d[i*4+1] = c[1]; d[i*4+2] = c[2]; d[i*4+3] = 255; }
 function hash(x, y){ let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; }
 
 /* sim hook: one terrain pixel changed */
 function onTerrain(i, v){
-  if (v) paint(i, BRICK_RGB[(((i % W) >> 1) + (i / W | 0)) & 1]); else timg.data[i*4+3] = 0;
+  if (v) paint(i, BRICK_RGB[(((i % W) >> 1) + (i / W | 0)) & 1]);
+  else { const d = timg.data, o = i*4; onCrumb(i % W, i / W | 0, `rgb(${d[o]},${d[o+1]},${d[o+2]})`); d[o+3] = 0; }
   tdirty = true;
 }
 function paintTerrain(L){
@@ -40,11 +53,18 @@ function paintTerrain(L){
     if (v === 2){ const gx = x % 10, gy = y % 8; paint(i, (gx === 0 || gy === 0) ? STEEL_RGB[1] : (gx === 2 && gy === 2) ? STEEL_RGB[2] : STEEL_RGB[0]); continue; }
     if (!cell(x, y - 1)) paint(i, top[0]);
     else if (!cell(x, y - 2)) paint(i, top[1]);
+    else if (!cell(x, y + 1) || !cell(x - 1, y) || !cell(x + 1, y)) paint(i, shade(dirt[2], .7));   // sides and undersides fall into shadow
+    else if (hash(x >> 1, y) % 97 === 0) paint(i, shade(dirt[3], 1.3));                              // pebbles
     else paint(i, dirt[hash(x >> 1, y >> 1) & 3]);
   }
   tdirty = true;
 }
 function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+/* soft light in a few hard-edged rings, to suit the pixels */
+function glow(x, y, r, rgb, a){
+  bctx.fillStyle = `rgba(${rgb},${a})`;
+  for (let i = 1; i <= 4; i++){ const q = r * i / 4; for (let dy = -Math.floor(q * .7); dy <= q * .7; dy++){ const hw = Math.round(q * Math.sqrt(1 - (dy / (q * .7 + .01)) ** 2)); bctx.fillRect(Math.round(x - hw), Math.round(y + dy), hw * 2, 1); } }
+}
 function genBg(L, seed){
   const th = THEMES[L.theme], r = rng(seed * 977 + 13);
   const g = bctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, th.bg[0]); g.addColorStop(1, th.bg[1]);
@@ -59,6 +79,8 @@ function genBg(L, seed){
     const cx = Math.floor(r() * W), len = 8 + r() * 45, w0 = 3 + r() * 5;
     for (let y = 0; y < len; y += 2){ const ww = Math.max(1, Math.round(w0 * (1 - y / len))); bctx.fillRect(cx - (ww >> 1), y, ww, 2); }
   }
+  glow(L.exit.x, L.exit.y - 7, 46, '255,190,90', .05);
+  for (const z of L.hazards) if (z.t === 'lava') glow(z.x + z.w / 2, z.y, z.w / 2 + 34, '255,96,30', .05);
   bctx.fillStyle = th.speck;
   for (let i = 0; i < 90; i++) bctx.fillRect(Math.floor(r() * W), Math.floor(r() * H), 1, 1);
 }
@@ -121,7 +143,7 @@ function drawWalker(w){
     case 'drown': k = 'fall'; alpha = 1 - w.t / TUN.dieTicks; break;
   }
   ctx.globalAlpha = Math.max(0, alpha);
-  ctx.drawImage(sprite(k, w), w.x - 3, w.y - 7 + oy);
+  ctx.drawImage(sprite(k, w), w.x - 4, w.y - 8 + oy);
   ctx.globalAlpha = 1;
   if (w.floating){
     ctx.fillStyle = PAL.s; ctx.fillRect(w.x, w.y - 8, 1, 1);
@@ -142,9 +164,9 @@ function drawArrow({x, y}, t){
     for (let i = 0; i < 4 + g; i++) ctx.fillRect(x - 3 - g + i, top + 5 - g + i, 7 + 2 * g - 2 * i, 1 + (g && !i));
   }
 }
-function drawBracket(w){
+function drawBracket(w, ok){
   const x0 = w.x - 5, x1 = w.x + 5, y0 = w.y - 11, y1 = w.y + 1;
-  ctx.fillStyle = PAL.a;
+  ctx.fillStyle = ok ? PAL.a : '#8a7a66';   // grey: cannot take this job
   ctx.fillRect(x0, y0, 3, 1); ctx.fillRect(x0, y0, 1, 3); ctx.fillRect(x1 - 2, y0, 3, 1); ctx.fillRect(x1, y0, 1, 3);
   ctx.fillRect(x0, y1, 3, 1); ctx.fillRect(x0, y1 - 2, 1, 3); ctx.fillRect(x1 - 2, y1, 3, 1); ctx.fillRect(x1, y1 - 2, 1, 3);
 }
@@ -162,7 +184,7 @@ function render(now, V){
   drawEntrance(V); drawExit(t);
   for (const w of S.walkers) drawWalker(w);
   for (const p of V.parts){ ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); }
-  if (V.hover) drawBracket(V.hover);
+  if (V.hover) drawBracket(V.hover, S.skills[V.sel] > 0 && S.canAssign(V.hover, V.sel));
   if (V.arrow) drawArrow(V.arrow, t);
   ctx.restore();
   if (V.paused && V.mode === 'play'){ ctx.fillStyle = 'rgba(11,7,5,.35)'; ctx.fillRect(0, 0, W, H); }
@@ -170,7 +192,7 @@ function render(now, V){
 
 return {
   PAL, SPR, onTerrain, render,
-  attach(sim){ S = sim; },
+  attach(sim, crumb){ S = sim; if (crumb) onCrumb = crumb; },
   levelLoaded(seed){ paintTerrain(S.L); genBg(S.L, seed); },
 };
 }

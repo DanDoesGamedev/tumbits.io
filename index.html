@@ -47,8 +47,16 @@
       <div class="card wide">
         <h2>Pick a burrow</h2>
         <div id="lvlList"></div>
-        <a class="ddgd-quit" href="/">Quit game</a>
+        <div class="row menuend"><button id="btnSettings" type="button">Settings</button><a class="ddgd-quit" href="/">Quit game</a></div>
         <p class="small">Clearing a level opens another. If one has you stuck, try the ones after it. Progress is kept in this browser.</p>
+      </div>
+    </div>
+
+    <div class="ov" id="ovSettings" hidden>
+      <div class="card">
+        <h2>Settings</h2>
+        <div class="setlist" id="setList"></div>
+        <button class="primary" id="setBack" type="button">Back to levels</button>
       </div>
     </div>
 
@@ -74,6 +82,11 @@
         <p class="lvlno" id="rNum"></p>
         <h2 id="rTitle"></h2>
         <p id="rBody"></p>
+        <ul class="facts">
+          <li>Home <b id="rHome"></b></li>
+          <li>Jobs given <b id="rUsed"></b></li>
+          <li>Time left <b id="rTime"></b></li>
+        </ul>
         <div class="row">
           <button class="primary" id="rNext" type="button">Next level</button>
           <button id="rRetry" type="button">Retry</button>
@@ -121,7 +134,7 @@
       <tr><td>Mine</td><td>Tunnels down at a slant.</td></tr>
       <tr><td>Dig</td><td>Tunnels straight down.</td></tr>
     </table>
-    <p>Keys: <kbd>1</kbd>–<kbd>8</kbd> pick a skill, <kbd>Space</kbd> pause, <kbd>F</kbd> fast, <kbd>−</kbd> <kbd>+</kbd> release rate, <kbd>N</kbd> twice to pop everyone, <kbd>R</kbd> retry, <kbd>M</kbd> sound, <kbd>Esc</kbd> menu. On a phone held upright, drag the level sideways to look around, or turn Zoom off to see all of it.</p>
+    <p>Keys: <kbd>1</kbd>–<kbd>8</kbd> pick a skill, <kbd>Space</kbd> pause, <kbd>F</kbd> fast, <kbd>−</kbd> <kbd>+</kbd> release rate, <kbd>N</kbd> twice to pop everyone, <kbd>R</kbd> retry, <kbd>M</kbd> sound and music, <kbd>Esc</kbd> menu. On a phone held upright, drag the level sideways to look around, or turn Zoom off to see all of it.</p>
   </details>
 </main>
 

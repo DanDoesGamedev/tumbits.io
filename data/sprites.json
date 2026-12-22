@@ -1,5 +1,5 @@
 {
-  "palette": {"o": "#ff6b4a", "d": "#c2412b", "h": "#ffb39a", "w": "#fff4e0", "p": "#1d130e", "a": "#ffd23f", "s": "#8a4a30", "f": "#3a2219", "t": "#d6dde5", "b": "#e8b25c", "l": "#8be36a", "r": "#ff2e2e"},
+  "palette": {"o": "#ff6b4a", "d": "#c2412b", "h": "#ffb39a", "w": "#fff4e0", "p": "#1d130e", "a": "#ffd23f", "s": "#8a4a30", "f": "#3a2219", "t": "#d6dde5", "b": "#e8b25c", "l": "#8be36a", "r": "#ff2e2e", "rim": "#120b07"},
   "frames": {
     "walkA": [
       "...a...",

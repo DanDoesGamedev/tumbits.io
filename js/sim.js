@@ -6,7 +6,7 @@ export const DYING = new Set(['exit', 'splat', 'drown']);
 const JOBABLE = new Set(['walk', 'build', 'bash', 'mine', 'dig']);
 
 // on(event, walker) reports what happened, for sound and particles:
-// door brick warn assign nope nuke pop splat drown saved end
+// land door brick warn assign nope nuke pop splat drown saved end
 export function createSim({ tun: TUN, skills: SKILLS }, { on = () => {}, onTerrain } = {}) {
   const { W, H } = TUN;
   const terrain = createTerrain(W, H, { onChange: onTerrain });
@@ -80,10 +80,10 @@ export function createSim({ tun: TUN, skills: SKILLS }, { on = () => {}, onTerra
     if (atExit(w)) setState(w, 'exit');
   }
   function land(w) {
-    const hard = w.fallDist > TUN.maxFall && !w.floating;
+    const hard = w.fallDist > TUN.maxFall && !w.floating, far = w.fallDist;
     w.floating = false; w.fallDist = 0;
     if (hard) { setState(w, 'splat'); w.fuse = -1; on('splat', w); }
-    else setState(w, 'walk');
+    else { setState(w, 'walk'); if (far > TUN.bodyH) on('land', w); }
   }
   function stepFall(w) {
     const spd = w.floating ? TUN.floatSpeed : TUN.fallSpeed;
