@@ -2,6 +2,8 @@
 import { createSim, DYING } from './sim.js';
 import { createRenderer } from './render.js';
 import { readProgress, openLevels } from './progress.js';
+import { cleanLevel, levelProblems } from './levels.js';
+import { myLevels, readDraft, decodeLevel } from './share.js';
 import { coachFor } from './coach.js';
 import { SFX, ac, setMuteCheck } from './audio.js';
 
@@ -46,8 +48,9 @@ function tick(){
   if (V.shake > 0) V.shake--;
 }
 
-function loadLevel(i){
-  const L = LEVELS[i];
+/* which: a position in LEVELS, or a player-made level row */
+function loadLevel(which){
+  const i = typeof which === 'number' ? which : -1, L = i < 0 ? which : LEVELS[i];
   S.load(L); R.levelLoaded(i + 1);
   Object.assign(V, {li:i, paused:false, fast:false, hover:null, parts:[], shake:0, nukeArmUntil:0});
   coach = opts.tips && !prog.done[L.id] && COACH[L.id] ? coachFor(COACH, L.id, S) : null;
@@ -140,7 +143,7 @@ function pressNuke(){
 }
 function toggleMute(){ opts.muted = !opts.muted; saveProg(); syncMute(); if (!opts.muted) SFX.select(); }
 function syncMute(){ btnMute.textContent = opts.muted ? 'Sound off' : 'Sound on'; btnMute.setAttribute('aria-pressed', String(opts.muted)); }
-function restart(){ loadLevel(V.li); startPlay(); }
+function restart(){ loadLevel(V.li < 0 ? S.L : V.li); startPlay(); }
 
 btnPause.addEventListener('click', togglePause);
 btnFast.addEventListener('click', toggleFast);
@@ -173,15 +176,31 @@ function openMenu(){
     }
     list.append(head, el('p', 'small', ch.note), grid);
   }
+  const mine = myLevels(), grid = el('div', 'grid');
+  mine.forEach(L => {
+    const b = el('button', 'lv'); b.type = 'button';
+    b.append(el('span', 't', String(L?.name ?? 'Untitled').slice(0, 40)), el('span', 'b', 'Yours'));
+    b.addEventListener('click', () => openCustom(L, 'Your level')); grid.append(b);
+  });
+  const make = el('a', 'btn', mine.length ? 'Open the editor' : 'Make a level'); make.href = 'editor.html';
+  list.append(el('h3', 'chap', 'Your burrows'), el('p', 'small', 'Build a level, test it, share it as a link.'), grid, make);
   show('ovMenu'); syncLayout();
   const next = nextLevel(), first = list.querySelectorAll('.lv')[next]; if (first) first.focus({preventScroll:true});
 }
 /* first level not cleared yet, or the last one */
 function nextLevel(){ const i = LEVELS.findIndex(L => !prog.done[L.id]); return i < 0 ? LEVELS.length - 1 : i; }
+/* player-made levels: cleaned on the way in, since links can hold anything */
+function openCustom(raw, from){
+  const L = cleanLevel(raw, {skills: SKILLS, themes: themes.themes});
+  S.load(L); const bad = levelProblems(L, S)[0];
+  openCard(L);
+  $('cNum').textContent = from;
+  if (bad) $('cHint').textContent = `Heads up: ${bad}`;
+}
 function openCard(i){
   if (i >= LEVELS.length) return openMenu();
   loadLevel(i); V.mode = 'card';
-  const L = LEVELS[i];
+  const L = S.L;
   $('cNum').textContent = `Level ${i + 1} of ${LEVELS.length}`;
   $('cName').textContent = L.name;
   $('cHint').textContent = L.hint;
@@ -209,13 +228,16 @@ $('btnZoom').addEventListener('click', toggleZoom);
 function finish(){
   if (V.mode !== 'play') return;
   V.mode = 'result'; V.hover = null;
-  const L = S.L, win = S.saved >= L.need, last = V.li === LEVELS.length - 1;
+  const L = S.L, win = S.saved >= L.need, custom = V.li < 0, last = custom || V.li === LEVELS.length - 1;
+  if (!custom){
   prog.best[L.id] = Math.max(prog.best[L.id] || 0, S.saved);
   if (win) prog.done[L.id] = true;
+  }
   saveProg();
   win ? SFX.win() : SFX.lose();
-  $('rNum').textContent = `Level ${V.li + 1}: ${L.name}`;
-  $('rTitle').textContent = win ? (LEVELS.every(l => prog.done[l.id]) ? 'Every burrow cleared' : 'Home safe') : 'Not enough made it';
+  $('rNum').textContent = custom ? L.name : `Level ${V.li + 1}: ${L.name}`;
+  $('rEdit').hidden = !custom;
+  $('rTitle').textContent = win ? (!custom && LEVELS.every(l => prog.done[l.id]) ? 'Every burrow cleared' : 'Home safe') : 'Not enough made it';
   $('rBody').textContent = `${S.saved} of ${L.count} reached the burrow. You needed ${L.need}.` + (win ? '' : ' Try a different order of jobs.');
   const next = $('rNext'); next.hidden = !win || last;
   show('ovResult'); (win && !last ? next : $('rRetry')).focus({preventScroll:true});
@@ -264,7 +286,7 @@ const hudCache = new Map();
 function setText(el, v){ if (hudCache.get(el) !== v){ hudCache.set(el, v); el.textContent = v; } }
 function updateHud(now){
   if (!S.L) return;
-  setText(sLevel, String(V.li + 1));
+  setText(sLevel, V.li < 0 ? 'Custom' : String(V.li + 1));
   setText(sOut, String(S.walkers.filter(w => !DYING.has(w.state)).length));
   setText(sHome, `${S.saved}/${S.L.need}`);
   sHome.classList.toggle('met', S.saved >= S.L.need);
@@ -311,4 +333,9 @@ window.DDGDMenu?.setup({
 syncMute();
 loadLevel(nextLevel());
 openMenu();
+/* arriving from the editor (?play=draft) or a shared link (#level=...) */
+const shared = () => location.hash.startsWith('#level=') && decodeLevel(location.hash.slice(7));
+if (location.search === '?play=draft' && readDraft()) openCustom(readDraft(), 'Test run');
+else if (shared()) openCustom(shared(), 'A level someone made');
+addEventListener('hashchange', () => { if (shared()) openCustom(shared(), 'A level someone made'); });
 requestAnimationFrame(frame);
