@@ -1,0 +1,55 @@
+{
+  "first-steps": [
+    {"say": "Tumbits walk on their own and turn round at walls. Get them to the burrow.", "point": "exit", "until": {"released": 3}},
+    {"say": "Nothing in the way here. Speed things up with Fast.", "point": "#btnFast", "until": {"saved": 1}},
+    {"say": "Seven home clears this level.", "until": {"saved": 7}}
+  ],
+  "hold-the-line": [
+    {"say": "There is water ahead. Pick Block.", "pick": "block"},
+    {"say": "Now tap a Tumbit well before the water.", "give": "block", "at": 240},
+    {"say": "A Blocker turns the others back but never gets home itself. You can spare one.", "point": "exit", "until": {"saved": 3}}
+  ],
+  "dig-down": [
+    {"say": "No way off this shelf. Pick Dig.", "pick": "dig"},
+    {"say": "Tap a Tumbit to dig straight down.", "give": "dig", "at": 130},
+    {"say": "One hole is enough. Everyone else falls through it.", "until": {"saved": 3}}
+  ],
+  "mine-shaft": [
+    {"say": "That cliff is too high to survive. Pick Mine.", "pick": "mine"},
+    {"say": "Mine cuts a slope. Start here and it comes out near the bottom of the cliff.", "give": "mine", "at": 250},
+    {"say": "The crowd walks down the slope behind it.", "until": {"saved": 3}}
+  ],
+  "float-on": [
+    {"say": "A long drop flattens a Tumbit. Pick Float.", "pick": "float"},
+    {"say": "Tap each one before it walks off the edge.", "give": "float", "at": 45, "times": 3},
+    {"say": "Keep going: every one needs its own Float.", "give": "float", "times": 8, "live": true}
+  ],
+  "up-and-over": [
+    {"say": "Steel stops everything except climbers. Pick Climb.", "pick": "climb"},
+    {"say": "Tap a Tumbit. It keeps Climb for the whole level.", "give": "climb", "at": 65},
+    {"say": "The far side is a long way down. Pick Float as well.", "pick": "float"},
+    {"say": "Tap the same Tumbit again.", "give": "float", "who": "climb"},
+    {"say": "Give the rest both jobs too. No rush: the wall turns them back.", "until": {"saved": 1}}
+  ],
+  "countdown": [
+    {"say": "Only a blast gets through this wall. Pick Pop.", "pick": "bomb"},
+    {"say": "A Pop bursts after five seconds. Start it at the flag and it lands by the wall.", "give": "bomb", "at": 57},
+    {"say": "The one that pops is lost. If the hole is not clear, send another.", "until": {"saved": 1}}
+  ],
+  "tunnel-vision": [
+    {"say": "Pick Bash to tunnel straight ahead.", "pick": "bash"},
+    {"say": "Tap a Tumbit that is close to the wall and facing it.", "give": "bash", "at": 110},
+    {"say": "Two more walls, same trick. Too early and it just walks on, so try again.", "until": {"saved": 1}}
+  ],
+  "mind-the-gap": [
+    {"say": "Pick Build to lay a stair.", "pick": "build"},
+    {"say": "Start right at the edge.", "give": "build", "at": 164},
+    {"say": "The crowd will catch up. Pick Block.", "pick": "block"},
+    {"say": "Tap one behind the builder to hold them back.", "give": "block", "at": 120, "not": "build"},
+    {"say": "One stair is too short. Pick Build again.", "pick": "build"},
+    {"say": "Tap the builder the moment it stops, at the top of its stair.", "give": "build", "who": "build"},
+    {"say": "The bridge will reach. Pick Pop to clear the Blocker.", "pick": "bomb"},
+    {"say": "Tap the Blocker.", "give": "bomb", "who": "block"},
+    {"say": "Five seconds, then the way is open.", "until": {"saved": 3}}
+  ]
+}

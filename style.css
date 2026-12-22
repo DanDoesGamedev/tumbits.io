@@ -4,7 +4,7 @@
    COLOUR+TYPE: loam brown, coral critters, lemon highlights; Silkscreen for HUD, Rubik for reading
    LAYOUT: title strip, game screen, status row, skill tray, how-to-play */
 :root{color-scheme:dark;--bg:#1d130e;--panel:#2b1d15;--panel2:#3a2719;--hover:#4a3222;--edge:#0b0705;--ink:#f3e9dc;--muted:#cdb79c;--coral:#ff6b4a;--lemon:#ffd23f;--pix:'Silkscreen',ui-monospace,monospace;--read:'Rubik',system-ui,sans-serif}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:16px/1.55 var(--read);overflow-x:clip}
 .cab{max-width:1040px;margin:0 auto;padding:clamp(12px,3vw,28px)}
@@ -42,6 +42,14 @@ button[aria-pressed=true]{background:var(--coral);color:var(--edge)}
 .lv .b{font-size:13px;color:var(--muted)}
 .lv.done .b{color:var(--lemon)}
 .small{font-size:14px;color:var(--muted);margin:0}
+.coach{position:absolute;left:10px;right:10px;bottom:10px;max-width:640px;margin:auto;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;background:var(--panel);border:3px solid var(--edge);border-left:6px solid var(--lemon);pointer-events:none}
+.coach[hidden]{display:none}
+.coach p{flex:1;margin:0;font-size:16px;line-height:1.35}
+.coach.wait{background:var(--panel2);box-shadow:0 0 0 2px var(--lemon)}
+.coach button{pointer-events:auto;flex:none;font-size:12px;color:var(--muted)}
+.nudge{outline:3px solid var(--lemon);outline-offset:1px;animation:nudge 1s steps(2) infinite;z-index:1}
+@keyframes nudge{50%{outline-color:transparent}}
+@media(prefers-reduced-motion:reduce){.nudge{animation:none}}
 .status{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 22px;padding:16px 2px 12px;font-family:var(--pix)}
 .stat .k{color:var(--muted);font-size:13px;margin-right:6px}
 .stat .v{font-size:20px;color:var(--lemon);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -79,6 +87,8 @@ kbd{font:400 13px var(--pix);background:var(--panel2);border:2px solid var(--edg
   .ingame .tray{margin-top:14px}
   .ingame #btnZoom{display:block}
   .ingame.zoom .screen{aspect-ratio:auto;height:max(200px,min(calc(100vw - 20px),calc(100dvh - 366px)))}
+  .coach{left:4px;right:4px;bottom:4px;gap:8px;padding:4px 4px 4px 8px}
+  .coach p{font-size:15px;line-height:1.25}
   .ingame.zoom .view{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-color:#5f3b22 #0b0705}
   .ingame.zoom #game{width:auto;height:100%;aspect-ratio:2;max-width:none;touch-action:pan-x}
 }
@@ -88,6 +98,8 @@ kbd{font:400 13px var(--pix);background:var(--panel2);border:2px solid var(--edg
   .ingame .top,.ingame .help,.ingame .stat.hov{display:none}
   .ingame .status{grid-area:status;align-items:center;flex-wrap:nowrap;padding:0 56px 0 2px}
   .ingame .screen{grid-area:screen;align-self:start;border-width:3px;box-shadow:none}
+  .coach{left:4px;right:4px;bottom:2px;padding:0 0 0 8px;border-width:0 0 0 4px}
+  .coach p{font-size:14px;line-height:1.25}
   .ingame .tray{display:contents}
   .ingame .skills{grid-area:skills;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);max-height:calc(100dvh - 60px)}
   .ingame .sk{min-height:44px;padding:4px 2px;align-content:center;gap:0}
