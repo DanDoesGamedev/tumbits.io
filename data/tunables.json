@@ -41,5 +41,6 @@
   "shake": 3,
   "particles": 28,
   "nukeConfirmMs": 2000,
-  "openAhead": 3
+  "openAhead": 3,
+  "editorSnap": 2
 }

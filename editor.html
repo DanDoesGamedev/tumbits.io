@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tumbits level editor</title>
+<meta name="description" content="Build your own Tumbits level, test it and share it as a link.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="editor">
+<main class="cab">
+  <header class="top">
+    <h1>Level editor</h1>
+    <div class="topbtns"><a class="btn" href="./">Back to game</a></div>
+  </header>
+
+  <div class="tools" id="tools" role="toolbar" aria-label="Drawing tools"></div>
+  <div class="screen"><canvas id="game" width="400" height="200" tabindex="0" aria-label="Level drawing area. Arrow keys nudge the selected piece."></canvas></div>
+  <p class="msg" id="msg" role="status"></p>
+
+  <div class="row acts">
+    <button class="primary" id="play" type="button">Play test</button>
+    <button id="undo" type="button">Undo</button>
+    <button id="redo" type="button">Redo</button>
+    <button id="front" type="button">To front</button>
+    <button id="del" type="button">Delete</button>
+  </div>
+
+  <div class="panels">
+    <section>
+      <h2>Level</h2>
+      <div class="fields" id="fLevel"></div>
+    </section>
+    <section>
+      <h2>Jobs</h2>
+      <div class="fields four" id="fSkills"></div>
+      <h2>Selected piece</h2>
+      <div class="fields four" id="fSel"></div>
+    </section>
+    <section>
+      <h2>Check</h2>
+      <ul class="checks" id="checks"></ul>
+      <h2>Keep and share</h2>
+      <label>Open <select id="open"></select></label>
+      <div class="row">
+        <button id="save" type="button">Save here</button>
+        <button id="link" type="button">Copy link</button>
+        <button id="copy" type="button">Copy JSON</button>
+        <button id="paste" type="button">Paste JSON</button>
+        <button id="drop" type="button">Delete saved</button>
+      </div>
+      <p class="small">Saved levels stay in this browser and show up in the level list.</p>
+    </section>
+  </div>
+</main>
+
+<dialog id="pasteBox">
+  <form method="dialog">
+    <h2>Paste a level</h2>
+    <textarea id="pasteText" rows="8" aria-label="Level JSON" spellcheck="false"></textarea>
+    <div class="row"><button class="primary" value="ok">Open it</button><button value="no">Cancel</button></div>
+  </form>
+</dialog>
+<script type="module" src="js/editor.js"></script>
+<script src="/ddgd-version.js" defer></script>
+</body>
+</html>

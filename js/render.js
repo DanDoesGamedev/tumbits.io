@@ -99,6 +99,11 @@ function drawExit(t){
     ctx.fillStyle = PAL.o; ctx.fillRect(x + s, y - 10 + (f ? 0 : 1), 1, 1);
   }
 }
+/* little pennant that marks a spot on the ground */
+function drawMark({x, y}, t){
+  ctx.fillStyle = '#c3cad3'; ctx.fillRect(x, y - 13, 1, 14);
+  ctx.fillStyle = PAL.o; for (let i = 0; i < 6; i++) ctx.fillRect(x + 1 + i, y - 13 + (i >> 1) + (i > 2 && Math.sin(t / 6) > 0 ? 1 : 0), 1, 5 - (i >> 1) * 2);
+}
 function drawDigit(n, x, y){ const g = DIGITS[n]; for (let i = 0; i < 15; i++) if (g[i] === '1') ctx.fillRect(x + i % 3, y + (i / 3 | 0), 1, 1); }
 function drawWalker(w){
   const a = w.anim; let k = 'walkA', alpha = 1, oy = 0;
@@ -153,6 +158,7 @@ function render(now, V){
   drawHazards(t);
   if (tdirty){ tctx.putImageData(timg, 0, 0); tdirty = false; }
   ctx.drawImage(terr, 0, 0);
+  for (const m of S.L.marks || []) drawMark(m, t);
   drawEntrance(V); drawExit(t);
   for (const w of S.walkers) drawWalker(w);
   for (const p of V.parts){ ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); }
