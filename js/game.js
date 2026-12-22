@@ -1,0 +1,279 @@
+// Browser shell: loads the data, runs the sim at a fixed step, handles input, menus and saving.
+import { createSim, DYING } from './sim.js';
+import { createRenderer } from './render.js';
+import { SFX, ac, setMuteCheck } from './audio.js';
+
+const load = f => fetch(`data/${f}.json`).then(r => { if (!r.ok) throw new Error(`data/${f}.json: ${r.status}`); return r.json(); });
+const [TUN, themes, sprites, SKILLS, LEVELS] = await Promise.all(['tunables', 'themes', 'sprites', 'skills', 'levels'].map(load));
+const W = TUN.W, H = TUN.H, REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= STATE: S = the sim (rules), V = the view (menus, effects) ================= */
+const cv = document.getElementById('game');
+const R = createRenderer(cv, {tun: TUN, themes, sprites}), {PAL, SPR} = R;
+const S = createSim({tun: TUN, skills: SKILLS}, {on: simEvent, onTerrain: R.onTerrain});
+R.attach(S);
+const V = {li:0, sel:'climb', mode:'menu', paused:false, fast:false, hold:false, hover:null, parts:[], shake:0, nukeArmUntil:0};
+
+const SAVE_KEY = 'tumbits.v1';
+let prog = {unlocked:1, best:{}, muted:false, zoom:true};
+try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && s.unlocked) prog = Object.assign(prog, s); } catch (e) {}
+function saveProg(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(prog)); } catch (e) {} }
+
+setMuteCheck(() => prog.muted);
+
+/* ================= EFFECTS: what each sim event looks and sounds like ================= */
+function burst(x, y, n, cols, spd, grav){
+  for (let i = 0; i < n; i++) V.parts.push({x, y, vx:(Math.random() - .5) * spd, vy:(Math.random() - .75) * spd, life:16 + (Math.random() * 20 | 0), c:cols[i % cols.length], g:grav});
+}
+function simEvent(ev, w, z){
+  SFX[ev]?.();
+  if (ev === 'splat') burst(w.x, w.y - 2, 10, [PAL.o, PAL.d, PAL.h], 1.4, 0.15);
+  else if (ev === 'pop'){ burst(w.x, w.y - 4, TUN.particles, [PAL.a, PAL.o, '#ffffff', PAL.d], 2.4, 0.12); V.shake = REDUCED ? 0 : TUN.shake * 3; }
+  else if (ev === 'drown') burst(w.x, w.y, 8, z.t === 'lava' ? [PAL.a, '#ff7a2a'] : ['#9fdcff', '#ffffff'], 0.8, -0.04);
+  else if (ev === 'assign') updateTray();
+  else if (ev === 'end') finish();
+}
+function tick(){
+  S.step();
+  for (const p of V.parts){ p.x += p.vx; p.y += p.vy; p.vy += p.g; p.life--; }
+  V.parts = V.parts.filter(p => p.life > 0);
+  if (V.shake > 0) V.shake--;
+}
+
+function loadLevel(i){
+  const L = LEVELS[i];
+  S.load(L); R.levelLoaded(i + 1);
+  Object.assign(V, {li:i, paused:false, fast:false, hover:null, parts:[], shake:0, nukeArmUntil:0});
+  V.sel = (SKILLS.find(s => S.skills[s.id] > 0) || SKILLS[0]).id;
+  updateTray();
+}
+const STATE_NAME = {walk:'Walker', fall:'Faller', climb:'Climber', block:'Blocker', build:'Builder', bash:'Basher', mine:'Miner', dig:'Digger', exit:'Home', splat:'Flattened', drown:'Sinking'};
+function describe(w){
+  const parts = [STATE_NAME[w.state]];
+  if (w.climber && w.state !== 'climb') parts.push('climbs');
+  if (w.floater) parts.push('floats');
+  if (w.fuse > 0) parts.push('pops in ' + Math.ceil(w.fuse / TUN.tickHz));
+  if (w.state === 'build') parts.push((TUN.bricks - w.n) + ' steps left');
+  return parts.join(' · ');
+}
+
+/* ================= UI ================= */
+const $ = id => document.getElementById(id);
+const skillsEl = $('skills'), sLevel = $('sLevel'), sOut = $('sOut'), sHome = $('sHome'), sTime = $('sTime'), sHover = $('sHover'), rateV = $('rateV');
+const btnPause = $('btnPause'), btnFast = $('btnFast'), btnNuke = $('btnNuke'), btnMute = $('btnMute');
+const OVS = ['ovMenu', 'ovCard', 'ovResult'];
+function show(id){ for (const o of OVS) $(o).hidden = o !== id; }
+
+function skillIcon(id){
+  const c = document.createElement('canvas'); c.width = 9; c.height = 12; c.setAttribute('aria-hidden', 'true');
+  const g = c.getContext('2d');
+  const f = {climb:'climbA', float:'fall', bomb:'walkA', block:'block', build:'build', bash:'bashB', mine:'mineB', dig:'digA'}[id];
+  g.fillStyle = '#6b4226'; g.fillRect(0, 11, 9, 1);
+  if (id === 'climb'){ g.fillStyle = '#8a7a66'; g.fillRect(8, 0, 1, 12); }
+  g.drawImage(SPR[f][1], 1, 3);
+  if (id === 'float'){ g.fillStyle = PAL.s; g.fillRect(4, 2, 1, 1); g.fillStyle = PAL.l; g.fillRect(1, 1, 3, 1); g.fillRect(5, 1, 3, 1); g.fillRect(3, 0, 3, 1); }
+  if (id === 'bomb'){ g.fillStyle = PAL.r; g.fillRect(4, 3, 1, 1); g.fillStyle = PAL.a; g.fillRect(3, 1, 1, 1); g.fillRect(5, 1, 1, 1); g.fillRect(4, 0, 1, 1); }
+  return c;
+}
+const skillBtns = {};
+SKILLS.forEach((s, i) => {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'sk'; b.title = s.tip;
+  const key = document.createElement('span'); key.className = 'key'; key.textContent = String(i + 1);
+  const ct = document.createElement('span'); ct.className = 'ct';
+  const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = s.name;
+  b.append(key, ct, skillIcon(s.id), nm);
+  b.addEventListener('click', () => select(s.id));
+  skillsEl.append(b); skillBtns[s.id] = {b, ct};
+});
+function updateTray(){
+  for (const s of SKILLS){
+    const {b, ct} = skillBtns[s.id], n = S.skills[s.id] || 0;
+    ct.textContent = String(n);
+    b.classList.toggle('empty', n === 0);
+    b.setAttribute('aria-pressed', String(s.id === V.sel));
+    b.setAttribute('aria-label', `${s.name}, ${n} left. ${s.tip}`);
+  }
+}
+function select(id){ V.sel = id; SFX.select(); updateTray(); }
+
+function holdRepeat(btn, fn){
+  let t = null, iv = null;
+  const stop = () => { clearTimeout(t); clearInterval(iv); t = iv = null; };
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); fn(); stop(); t = setTimeout(() => { iv = setInterval(fn, 60); }, 350); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(ev, stop);
+  btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); fn(); } });
+}
+holdRepeat($('rateDn'), () => S.changeRate(-1));
+holdRepeat($('rateUp'), () => S.changeRate(1));
+
+function togglePause(){ if (V.mode !== 'play') return; V.paused = !V.paused; }
+function toggleFast(){ if (V.mode !== 'play') return; V.fast = !V.fast; }
+function pressNuke(){
+  if (V.mode !== 'play' || S.nuked) return;
+  const now = performance.now();
+  if (now < V.nukeArmUntil){ V.nukeArmUntil = 0; S.nuke(); }
+  else { V.nukeArmUntil = now + TUN.nukeConfirmMs; SFX.warn(); }
+}
+function toggleMute(){ prog.muted = !prog.muted; saveProg(); syncMute(); if (!prog.muted) SFX.select(); }
+function syncMute(){ btnMute.textContent = prog.muted ? 'Sound off' : 'Sound on'; btnMute.setAttribute('aria-pressed', String(prog.muted)); }
+function restart(){ loadLevel(V.li); startPlay(); }
+
+btnPause.addEventListener('click', togglePause);
+btnFast.addEventListener('click', toggleFast);
+btnNuke.addEventListener('click', pressNuke);
+$('btnRestart').addEventListener('click', () => { if (V.mode === 'play' || V.mode === 'result') restart(); });
+btnMute.addEventListener('click', toggleMute);
+$('btnLevels').addEventListener('click', openMenu);
+$('cStart').addEventListener('click', startPlay);
+$('cBack').addEventListener('click', openMenu);
+$('rRetry').addEventListener('click', restart);
+$('rMenu').addEventListener('click', openMenu);
+$('rNext').addEventListener('click', () => openCard(V.li + 1));
+
+function fmtTime(sec){ return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }
+function openMenu(){
+  V.mode = 'menu'; V.hover = null;
+  const grid = $('lvlGrid'); grid.textContent = '';
+  LEVELS.forEach((L, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'lv';
+    const locked = i >= prog.unlocked, best = prog.best[i];
+    b.disabled = locked;
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = String(i + 1);
+    const t = document.createElement('span'); t.className = 't'; t.textContent = locked ? 'Locked' : L.name;
+    const s = document.createElement('span'); s.className = 'b';
+    s.textContent = best != null ? `Best ${best}/${L.count}${best >= L.need ? ' ✓' : ''}` : `Save ${L.need} of ${L.count}`;
+    if (best >= L.need) b.classList.add('done');
+    b.append(n, t, s); b.addEventListener('click', () => openCard(i)); grid.append(b);
+  });
+  show('ovMenu'); syncLayout();
+  const first = grid.querySelector('button:not(:disabled)'); if (first) first.focus({preventScroll:true});
+}
+function openCard(i){
+  if (i >= LEVELS.length) return openMenu();
+  loadLevel(i); V.mode = 'card';
+  const L = LEVELS[i];
+  $('cNum').textContent = `Level ${i + 1} of ${LEVELS.length}`;
+  $('cName').textContent = L.name;
+  $('cHint').textContent = L.hint;
+  $('cGoal').textContent = `${L.need} of ${L.count} home`;
+  $('cTime').textContent = fmtTime(L.time);
+  const list = SKILLS.filter(s => L.skills[s.id]).map(s => `${s.name} ×${L.skills[s.id]}`);
+  $('cSkills').textContent = list.length ? list.join(', ') : 'none';
+  show('ovCard'); syncLayout(true); $('cStart').focus({preventScroll:true});
+}
+function startPlay(){ V.mode = 'play'; show(null); ac(); syncLayout(true); }
+/* phone layout: .ingame hides the page furniture; .zoom doubles the level and lets it pan sideways */
+function syncLayout(centre){
+  const c = document.body.classList;
+  c.toggle('ingame', V.mode !== 'menu'); c.toggle('zoom', prog.zoom);
+  $('btnZoom').setAttribute('aria-pressed', String(prog.zoom));
+  if (centre && S.L) centreOn(S.L.entrance.x);
+}
+function centreOn(x){ const v = $('view'); v.scrollLeft = x / W * cv.clientWidth - v.clientWidth / 2; }
+function toggleZoom(){
+  const v = $('view'), mid = (v.scrollLeft + v.clientWidth / 2) / cv.clientWidth * W;
+  prog.zoom = !prog.zoom; saveProg(); syncLayout(); centreOn(mid);
+}
+$('btnZoom').addEventListener('click', toggleZoom);
+function finish(){
+  if (V.mode !== 'play') return;
+  V.mode = 'result'; V.hover = null;
+  const L = S.L, win = S.saved >= L.need, last = V.li === LEVELS.length - 1;
+  prog.best[V.li] = Math.max(prog.best[V.li] || 0, S.saved);
+  if (win) prog.unlocked = Math.max(prog.unlocked, Math.min(LEVELS.length, V.li + 2));
+  saveProg();
+  win ? SFX.win() : SFX.lose();
+  $('rNum').textContent = `Level ${V.li + 1}: ${L.name}`;
+  $('rTitle').textContent = win ? (last ? 'Every burrow cleared' : 'Home safe') : 'Not enough made it';
+  $('rBody').textContent = `${S.saved} of ${L.count} reached the burrow. You needed ${L.need}.` + (win ? '' : ' Try a different order of jobs.');
+  const next = $('rNext'); next.hidden = !win || last;
+  show('ovResult'); (win && !last ? next : $('rRetry')).focus({preventScroll:true});
+}
+
+/* pointer: hover + assign */
+let ptr = null;
+function toLogical(e){ const r = cv.getBoundingClientRect(); return {x:Math.floor((e.clientX - r.left) / r.width * W), y:Math.floor((e.clientY - r.top) / r.height * H)}; }
+cv.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') ptr = toLogical(e); });
+cv.addEventListener('pointerleave', () => { ptr = null; });
+/* fingers are wider than Tumbits: on touch the catch radius is never under touchPickPx on screen */
+const touchR = () => Math.max(TUN.pickR, TUN.touchPickPx * W / cv.getBoundingClientRect().width);
+let touched = null;
+cv.addEventListener('pointerdown', e => {
+  if (V.mode !== 'play') return;
+  const p = toLogical(e);
+  if (e.pointerType === 'touch'){ touched = S.pick(p.x, p.y, V.sel, touchR()); return; }  // may be a pan: wait for the click
+  ptr = p;
+  const w = S.pick(p.x, p.y, V.sel);
+  if (w) S.assign(w, V.sel);
+});
+cv.addEventListener('click', e => {
+  if (e.pointerType !== 'touch' || V.mode !== 'play') return;
+  const p = toLogical(e);
+  const w = touched && S.canAssign(touched, V.sel) ? touched : S.pick(p.x, p.y, V.sel, touchR());
+  touched = null; if (w) S.assign(w, V.sel);
+});
+
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('button') && (e.key === ' ' || e.key === 'Enter')) return;
+  const k = e.key;
+  if (k === 'm' || k === 'M') return toggleMute();
+  if (V.mode === 'card' && k === 'Enter') return startPlay();
+  if (V.mode !== 'play') return;
+  if (k >= '1' && k <= '8') select(SKILLS[+k - 1].id);
+  else if (k === ' ' || k === 'p' || k === 'P'){ e.preventDefault(); togglePause(); }
+  else if (k === 'f' || k === 'F') toggleFast();
+  else if (k === 'r' || k === 'R') restart();
+  else if (k === 'n' || k === 'N') pressNuke();
+  else if (k === '-' || k === '_') S.changeRate(-1);
+  else if (k === '+' || k === '=') S.changeRate(1);
+});
+
+/* HUD: only touch the DOM when a value changes */
+const hudCache = new Map();
+function setText(el, v){ if (hudCache.get(el) !== v){ hudCache.set(el, v); el.textContent = v; } }
+function updateHud(now){
+  if (!S.L) return;
+  setText(sLevel, String(V.li + 1));
+  setText(sOut, String(S.walkers.filter(w => !DYING.has(w.state)).length));
+  setText(sHome, `${S.saved}/${S.L.need}`);
+  sHome.classList.toggle('met', S.saved >= S.L.need);
+  setText(sTime, fmtTime(Math.ceil(S.timeLeft / TUN.tickHz)));
+  setText(rateV, String(S.rate));
+  setText(sHover, V.hover ? describe(V.hover) : 'nobody');
+  const armed = now < V.nukeArmUntil;
+  setText(btnNuke, armed ? 'Sure? Again' : 'Pop all');
+  btnNuke.classList.toggle('armed', armed);
+  btnNuke.disabled = S.nuked;
+  setText(btnPause, V.paused ? 'Resume' : 'Pause');
+  btnPause.setAttribute('aria-pressed', String(V.paused));
+  btnFast.setAttribute('aria-pressed', String(V.fast));
+}
+
+/* main loop: fixed-step simulation, render every frame */
+let last = performance.now(), acc = 0;
+function frame(now){
+  const dt = Math.min(250, now - last); last = now;
+  if (V.mode === 'play' && !V.paused && !V.hold){
+    acc += dt * (V.fast ? TUN.fastMult : 1);
+    const step = 1000 / TUN.tickHz; let n = 0;
+    while (acc >= step && n < TUN.maxTicksPerFrame && V.mode === 'play'){ tick(); acc -= step; n++; }
+    if (n >= TUN.maxTicksPerFrame) acc = 0;
+  } else acc = 0;
+  V.hover = (ptr && V.mode === 'play') ? S.pick(ptr.x, ptr.y, V.sel) : null;
+  R.render(now, V); updateHud(now);
+  requestAnimationFrame(frame);
+}
+
+/* test hook (harmless in production) */
+window.__tumbits = {S, V, LEVELS, start(i){ loadLevel(i); V.mode = 'play'; show(null); }, tick(n = 1){ for (let i = 0; i < n && V.mode === 'play'; i++) tick(); }, hold(v){ V.hold = v; }};
+
+window.DDGDMenu?.setup({
+  playing: () => $('ovMenu').hidden,
+  toTitle: openMenu,
+  settings: [{ label: () => `Sound: ${prog.muted ? 'off' : 'on'}`, click: toggleMute }],
+});
+
+syncMute();
+loadLevel(Math.min(prog.unlocked, LEVELS.length) - 1);
+openMenu();
+requestAnimationFrame(frame);

@@ -1,0 +1,96 @@
+/* VOICE: playful, chunky, toy-like arcade
+   IDEA: a pocket arcade cabinet carved out of loam
+   PICTURE: the live level canvas, edge to edge
+   COLOUR+TYPE: loam brown, coral critters, lemon highlights; Silkscreen for HUD, Rubik for reading
+   LAYOUT: title strip, game screen, status row, skill tray, how-to-play */
+:root{color-scheme:dark;--bg:#1d130e;--panel:#2b1d15;--panel2:#3a2719;--hover:#4a3222;--edge:#0b0705;--ink:#f3e9dc;--muted:#cdb79c;--coral:#ff6b4a;--lemon:#ffd23f;--pix:'Silkscreen',ui-monospace,monospace;--read:'Rubik',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 var(--read);overflow-x:clip}
+.cab{max-width:1040px;margin:0 auto;padding:clamp(12px,3vw,28px)}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin-bottom:16px}
+h1{font:700 clamp(34px,6vw,52px)/1.05 var(--pix);margin:0;color:var(--coral);text-shadow:3px 3px 0 var(--edge),6px 6px 0 #3a2219}
+.tag{margin:8px 0 0;color:var(--muted);font-size:15px}
+.topbtns{display:flex;gap:6px}
+button{font:400 13px/1.2 var(--pix);color:var(--ink);background:var(--panel2);border:3px solid var(--edge);border-radius:0;box-shadow:inset 0 -4px 0 rgba(0,0,0,.35),inset 0 3px 0 rgba(255,255,255,.07);min-height:44px;padding:6px 12px;cursor:pointer}
+button:hover{background:var(--hover)}
+button:active{box-shadow:inset 0 3px 0 rgba(0,0,0,.35);transform:translateY(1px)}
+button:focus-visible{outline:3px solid var(--lemon);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+button[aria-pressed=true]{background:var(--coral);color:var(--edge)}
+.primary{background:var(--coral);color:var(--edge)}
+.primary:hover{background:#ff8466}
+.screen{position:relative;aspect-ratio:2/1;background:#000;border:6px solid var(--edge);box-shadow:0 0 0 3px #5f3b22,8px 8px 0 3px var(--edge)}
+#game{display:block;width:100%;height:100%;image-rendering:crisp-edges;image-rendering:pixelated;cursor:crosshair;touch-action:manipulation}
+.ov{position:absolute;inset:0;display:grid;place-items:center;padding:12px;overflow:auto;background:repeating-conic-gradient(rgba(11,7,5,.86) 0 25%,rgba(11,7,5,.6) 0 50%) 0 0/4px 4px}
+.ov[hidden]{display:none}
+.card{background:var(--panel);border:4px solid var(--edge);box-shadow:6px 6px 0 var(--edge);padding:clamp(14px,3vw,24px);width:100%;max-width:500px}
+.card.wide{max-width:720px}
+.card h2{font:700 clamp(22px,4vw,32px)/1.05 var(--pix);margin:0 0 10px;color:var(--lemon);text-wrap:balance}
+.card p{margin:0 0 12px}
+.lvlno{font:400 13px/1 var(--pix);color:var(--muted);margin:0 0 8px}
+.facts{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 14px;padding:0;list-style:none;font:400 13px/1.4 var(--pix);color:var(--muted)}
+.facts b{color:var(--ink);font-weight:400}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin-bottom:12px}
+.lv{display:grid;justify-items:start;text-align:left;gap:3px;padding:8px 10px}
+.lv .n{font-size:22px;color:var(--coral)}
+.lv .t{font-size:13px}
+.lv .b{font-size:13px;color:var(--muted)}
+.lv.done .b{color:var(--lemon)}
+.small{font-size:14px;color:var(--muted);margin:0}
+.status{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 22px;padding:16px 2px 12px;font-family:var(--pix)}
+.stat .k{color:var(--muted);font-size:13px;margin-right:6px}
+.stat .v{font-size:20px;color:var(--lemon);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat .v.met{color:#8be36a}
+.stat.hov{margin-left:auto}
+.stat.hov .v{font-size:13px;color:var(--ink)}
+.skills{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.sk{position:relative;display:grid;justify-items:center;gap:2px;padding:20px 2px 6px;min-height:86px}
+.sk canvas{width:27px;height:36px;image-rendering:crisp-edges;image-rendering:pixelated}
+.sk .key{position:absolute;top:4px;left:6px;color:var(--muted)}
+.sk .ct{position:absolute;top:3px;right:6px;font-size:15px;color:var(--lemon)}
+.sk[aria-pressed=true] .key,.sk[aria-pressed=true] .ct{color:var(--edge)}
+.sk.empty{opacity:.45}
+.ctrls{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.rate{display:flex}
+.rate span{display:grid;place-items:center;min-width:76px;padding:0 8px;background:var(--panel);border-block:3px solid var(--edge);font:400 13px/1.1 var(--pix);color:var(--muted)}
+.rate b{font-size:17px;font-weight:400;color:var(--lemon)}
+.armed{background:#c2412b;color:var(--ink)}
+.help{margin-top:22px;background:var(--panel);border:3px solid var(--edge);padding:4px 16px}
+.help summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font:400 15px var(--pix);color:var(--lemon)}
+.help table{border-collapse:collapse;width:100%;margin:4px 0 14px}
+.help td{padding:6px 10px 6px 0;border-top:1px solid #4a3222;vertical-align:top}
+.help td:first-child{font-family:var(--pix);font-size:13px;color:var(--coral);white-space:nowrap;width:1%}
+.help p{margin:0 0 12px;max-width:68ch}
+kbd{font:400 13px var(--pix);background:var(--panel2);border:2px solid var(--edge);padding:0 5px}
+.view{width:100%;height:100%;overflow:hidden}
+#btnZoom{display:none}
+@media(max-width:760px),(max-height:560px){.ov{position:fixed;z-index:10}}
+@media(max-width:600px){.skills{grid-template-columns:repeat(4,minmax(0,1fr))}.stat.hov{margin-left:0;flex-basis:100%}.ctrls>*{flex:1 1 auto}}
+/* phones in play: header and help step aside so the level and every control fit one screen */
+@media(max-width:760px) and (orientation:portrait){
+  .ingame .cab{display:flex;flex-direction:column;padding:10px}
+  .ingame .top,.ingame .help,.ingame .stat.hov,.ingame .stat:first-child{display:none}
+  .ingame .status{order:-1;min-height:44px;align-items:center;gap:2px 14px;padding:0 52px 10px 2px}
+  .ingame .tray{margin-top:14px}
+  .ingame #btnZoom{display:block}
+  .ingame.zoom .screen{aspect-ratio:auto;height:max(200px,min(calc(100vw - 20px),calc(100dvh - 366px)))}
+  .ingame.zoom .view{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-color:#5f3b22 #0b0705}
+  .ingame.zoom #game{width:auto;height:100%;aspect-ratio:2;max-width:none;touch-action:pan-x}
+}
+@media(max-height:560px) and (orientation:landscape){
+  .ingame .cab{display:grid;max-width:none;padding:4px 10px;gap:0 12px;align-content:start;
+    grid-template:"status status" 48px "screen skills" auto "ctrls skills" auto/min(calc((100dvh - 118px)*2),calc(100vw - 230px)) minmax(0,1fr)}
+  .ingame .top,.ingame .help,.ingame .stat.hov{display:none}
+  .ingame .status{grid-area:status;align-items:center;flex-wrap:nowrap;padding:0 56px 0 2px}
+  .ingame .screen{grid-area:screen;align-self:start;border-width:3px;box-shadow:none}
+  .ingame .tray{display:contents}
+  .ingame .skills{grid-area:skills;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);max-height:calc(100dvh - 60px)}
+  .ingame .sk{min-height:44px;padding:4px 2px;align-content:center;gap:0}
+  .ingame .ctrls{grid-area:ctrls;flex-wrap:nowrap}
+  .ingame .ctrls>*{flex:1 1 auto;padding-inline:6px}
+  :root{--ddgd-menu-top:2px;--ddgd-version-bottom:1px}
+}
+:root{--ddgd-menu-left:auto;--ddgd-menu-right:10px}
+.top{padding-right:52px}

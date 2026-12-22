@@ -17,7 +17,7 @@
 |---|---|
 | **Status** | Live |
 | **Players** | Solo |
-| **Stack** | Vanilla JS + canvas, single `index.html` |
+| **Stack** | Vanilla JS modules + canvas, no build step; content in `data/*.json` |
 
 ## Development
 
